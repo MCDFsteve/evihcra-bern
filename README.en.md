@@ -66,6 +66,21 @@
   </tr>
 </table>
 
+### Linux (GTK 4 + libadwaita)
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/linux-dark.png" width="100%" alt="Linux Dark Mode" /><br/>
+      <sub>Dark Mode</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/linux-light.png" width="100%" alt="Linux Light Mode" /><br/>
+      <sub>Light Mode</sub>
+    </td>
+  </tr>
+</table>
+
 ### iOS (SwiftUI)
 
 <table>
@@ -110,7 +125,7 @@
 |---|---|---|---|
 | **macOS** | SwiftUI (native macOS app) | `.dmg` (ad-hoc signed) | End-to-end verified on hardware |
 | **Windows** | WinUI 3 / XAML Islands | `*-setup.exe` (per-user installer), portable `.zip` | End-to-end verified on hardware |
-| **Linux** | GTK 4 + libadwaita | `.deb`, portable `.tar.gz` | Compiled and packaged automatically via CI |
+| **Linux** | GTK 4 + libadwaita | `.deb`, portable `.tar.gz` | End-to-end verified on Ubuntu 25.04 (native build & ZIP extraction) |
 | **Android** | Jetpack Compose Material 3 | `.apk` (`arm64-v8a`, Android 8.0+ / API 26) | End-to-end verified on device / emulator |
 | **iOS** | SwiftUI | `.ipa` (ad-hoc package) | End-to-end verified via simulator / device workflow |
 

@@ -66,6 +66,21 @@
   </tr>
 </table>
 
+### Linux（GTK 4 + libadwaita）
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/linux-dark.png" width="100%" alt="Linux 深色主界面" /><br/>
+      <sub>深色主界面</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/linux-light.png" width="100%" alt="Linux 浅色主界面" /><br/>
+      <sub>浅色主界面</sub>
+    </td>
+  </tr>
+</table>
+
 ### iOS（SwiftUI）
 
 <table>
@@ -110,7 +125,7 @@
 |---|---|---|---|
 | **macOS** | SwiftUI（原生 macOS 应用） | `.dmg`（ad-hoc 签名） | 已实机端到端验证 |
 | **Windows** | WinUI 3 / XAML Islands | `*-setup.exe`（免管理员安装器）、便携 `.zip` | 已实机端到端验证 |
-| **Linux** | GTK 4 + libadwaita | `.deb`、便携 `.tar.gz` | 已完成编译与 CI 自动打包 |
+| **Linux** | GTK 4 + libadwaita | `.deb`、便携 `.tar.gz` | 已通过 Ubuntu 25.04 实机编译与端到端 ZIP 还原验证 |
 | **Android** | Jetpack Compose Material 3 | `.apk`（`arm64-v8a`，Android 8.0+ / API 26） | 已实机 / 模拟器端到端验证 |
 | **iOS** | SwiftUI | `.ipa`（ad-hoc 打包） | 已模拟器 / 真机流程端到端验证 |
 
