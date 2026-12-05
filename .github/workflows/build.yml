@@ -236,7 +236,8 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: windows
+          shared-key: windows-v2
+          cache-targets: false
 
       - name: Download bern CLI
         run: |
@@ -257,6 +258,7 @@ jobs:
 
       - name: Package Windows app
         run: |
+          rm -rf target/bern-winrt
           bern package --target windows
           ls -lh target/bern/dist
 
@@ -286,28 +288,28 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME"
           echo "BERN_JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
 
-      - name: Set up Gradle 9.4.0
+      - name: Set up Gradle 9.5.0
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.4.0"
+          gradle-version: "9.5.0"
 
       - name: Export BERN_GRADLE and verify version
         run: |
           GRADLE_BIN="$(command -v gradle || true)"
-          if [[ -z "$GRADLE_BIN" ]] || ! "$GRADLE_BIN" --version 2>/dev/null | grep -q "Gradle 9.4.0"; then
-            FOUND_GRADLE="$(find "$HOME/.gradle/wrapper/dists" -maxdepth 5 -type f -path '*/gradle-9.4.0/bin/gradle' 2>/dev/null | head -n 1 || true)"
+          if [[ -z "$GRADLE_BIN" ]] || ! "$GRADLE_BIN" --version 2>/dev/null | grep -q "Gradle 9.5"; then
+            FOUND_GRADLE="$(find "$HOME/.gradle/wrapper/dists" -maxdepth 5 -type f -path '*/gradle-9.5*/bin/gradle' 2>/dev/null | head -n 1 || true)"
             if [[ -n "$FOUND_GRADLE" ]]; then
               GRADLE_BIN="$FOUND_GRADLE"
             fi
           fi
           if [[ -z "$GRADLE_BIN" ]]; then
-            echo "::error::Could not locate Gradle 9.4.0 binary"
+            echo "::error::Could not locate Gradle 9.5 binary"
             exit 1
           fi
           echo "Resolved BERN_GRADLE=$GRADLE_BIN"
           "$GRADLE_BIN" --version
-          if ! "$GRADLE_BIN" --version | grep -q "Gradle 9.4.0"; then
-            echo "::error::Expected Gradle 9.4.0 at $GRADLE_BIN"
+          if ! "$GRADLE_BIN" --version | grep -q "Gradle 9.5"; then
+            echo "::error::Expected Gradle 9.5 at $GRADLE_BIN"
             exit 1
           fi
           echo "BERN_GRADLE=$GRADLE_BIN" >> "$GITHUB_ENV"
