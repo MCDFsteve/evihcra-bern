@@ -1,0 +1,11 @@
+[package]
+name = "evihcra-ui"
+description = "Cross-platform native UI declarations for Evihcra"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bern.workspace = true
+evihcra-protocol.workspace = true

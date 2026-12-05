@@ -1,0 +1,36 @@
+# Build artifacts
+/target
+Cargo.rs.bk
+**/*.rs.bk
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Signing keys, certificates, and provisioning profiles
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.mobileprovision
+*.pem
+*.cer
+*.der
+*.key
+
+# Platform / local configs & secrets
+local.properties
+.env
+.env.*
+!.env.example
+
+# Temporary / debug outputs
+*.log
+*.tmp

@@ -1,0 +1,459 @@
+name: Build All Platforms
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Create a GitHub Release from built artifacts"
+        type: boolean
+        default: false
+        required: false
+      release_tag:
+        description: "Release tag (e.g. v0.1.2, used when create_release is true)"
+        type: string
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  BERN_VERSION: "0.3.7"
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  macos:
+    name: macOS (arm64)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Verify Xcode and macOS SDK >= 26
+        run: |
+          SDK_VER="$(xcrun --sdk macosx --show-sdk-version)"
+          SDK_MAJOR="${SDK_VER%%.*}"
+          echo "Current macOS SDK: $SDK_VER"
+          if [[ "$SDK_MAJOR" -lt 26 ]]; then
+            XCODE_26="$(ls -d /Applications/Xcode_26*.app/Contents/Developer 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [[ -n "$XCODE_26" ]]; then
+              echo "Switching Xcode to $XCODE_26"
+              sudo xcode-select -s "$XCODE_26"
+              SDK_VER="$(xcrun --sdk macosx --show-sdk-version)"
+              SDK_MAJOR="${SDK_VER%%.*}"
+              echo "Updated macOS SDK: $SDK_VER"
+            fi
+          fi
+          if [[ "$SDK_MAJOR" -lt 26 ]]; then
+            echo "::error::macOS SDK >= 26 is required, found $SDK_VER"
+            exit 1
+          fi
+          xcodebuild -version
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: macos
+
+      - name: Download bern CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/bern"
+          curl -fSL "https://github.com/AimesSoft/Bern/releases/download/v${BERN_VERSION}/bern-aarch64-apple-darwin.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bern"
+          chmod +x "$RUNNER_TEMP/bern/bern"
+          echo "$RUNNER_TEMP/bern" >> "$GITHUB_PATH"
+
+      - name: Verify bern environment
+        run: |
+          bern --version
+          # bern doctor checks every target buildable on macOS (including iOS/Android);
+          # keep it diagnostic here since this job only provisions the macOS target.
+          bern doctor || true
+
+      - name: Package macOS app
+        run: |
+          bern package --target macos
+          ls -lh target/bern/dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evihcra-macos-arm64
+          path: target/bern/dist/*.dmg
+          if-no-files-found: error
+
+  ios:
+    name: iOS (arm64)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Verify Xcode and iPhoneOS SDK >= 26
+        run: |
+          SDK_VER="$(xcrun --sdk iphoneos --show-sdk-version)"
+          SDK_MAJOR="${SDK_VER%%.*}"
+          echo "Current iPhoneOS SDK: $SDK_VER"
+          if [[ "$SDK_MAJOR" -lt 26 ]]; then
+            XCODE_26="$(ls -d /Applications/Xcode_26*.app/Contents/Developer 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [[ -n "$XCODE_26" ]]; then
+              echo "Switching Xcode to $XCODE_26"
+              sudo xcode-select -s "$XCODE_26"
+              SDK_VER="$(xcrun --sdk iphoneos --show-sdk-version)"
+              SDK_MAJOR="${SDK_VER%%.*}"
+              echo "Updated iPhoneOS SDK: $SDK_VER"
+            fi
+          fi
+          if [[ "$SDK_MAJOR" -lt 26 ]]; then
+            echo "::error::iPhoneOS SDK >= 26 is required, found $SDK_VER"
+            exit 1
+          fi
+          xcodebuild -version
+
+      - name: Install Rust toolchain and iOS targets
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios-sim aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ios
+
+      - name: Download bern CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/bern"
+          curl -fSL "https://github.com/AimesSoft/Bern/releases/download/v${BERN_VERSION}/bern-aarch64-apple-darwin.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bern"
+          chmod +x "$RUNNER_TEMP/bern/bern"
+          echo "$RUNNER_TEMP/bern" >> "$GITHUB_PATH"
+
+      - name: Verify bern environment
+        run: |
+          bern --version
+          bern doctor || true
+
+      - name: Package iOS app (ad-hoc IPA)
+        run: |
+          bern package --target ios
+          ls -lh target/bern/dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evihcra-ios-arm64
+          path: target/bern/dist/*.ipa
+          if-no-files-found: error
+
+  linux:
+    name: Linux (x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install GTK 4 and system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libgtk-4-dev \
+            libadwaita-1-dev \
+            libsoup-3.0-dev \
+            libdbus-1-dev
+
+      - name: Ensure rustup and install Rust toolchain
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+              | sh -s -- -y --default-toolchain none --profile minimal
+            export PATH="$HOME/.cargo/bin:$PATH"
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+          rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: linux
+
+      - name: Download bern CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/bern"
+          curl -fSL "https://github.com/AimesSoft/Bern/releases/download/v${BERN_VERSION}/bern-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bern"
+          chmod +x "$RUNNER_TEMP/bern/bern"
+          echo "$RUNNER_TEMP/bern" >> "$GITHUB_PATH"
+
+      - name: Verify bern environment
+        run: |
+          bern --version
+          bern doctor || true
+
+      - name: Package Linux app
+        run: |
+          bern package --target linux
+          ls -lh target/bern/dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evihcra-linux-x64
+          path: |
+            target/bern/dist/*.deb
+            target/bern/dist/*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows (x64)
+    runs-on: windows-2025
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows
+
+      - name: Download bern CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/bern"
+          curl -fSL "https://github.com/AimesSoft/Bern/releases/download/v${BERN_VERSION}/bern-x86_64-pc-windows-msvc.zip" \
+            -o "$RUNNER_TEMP/bern.zip"
+          if command -v unzip >/dev/null 2>&1; then
+            unzip -o "$RUNNER_TEMP/bern.zip" -d "$RUNNER_TEMP/bern"
+          else
+            7z x -y "-o$RUNNER_TEMP/bern" "$RUNNER_TEMP/bern.zip"
+          fi
+          cygpath -w "$RUNNER_TEMP/bern" >> "$GITHUB_PATH"
+
+      - name: Verify bern environment
+        run: |
+          bern --version
+          bern doctor || true
+
+      - name: Package Windows app
+        run: |
+          bern package --target windows
+          ls -lh target/bern/dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evihcra-windows-x64
+          path: |
+            target/bern/dist/*-setup.exe
+            target/bern/dist/*.zip
+          if-no-files-found: error
+
+  android:
+    name: Android (arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Export BERN_JAVA_HOME
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "BERN_JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle 9.4.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.4.0"
+
+      - name: Export BERN_GRADLE and verify version
+        run: |
+          GRADLE_BIN="$(command -v gradle || true)"
+          if [[ -z "$GRADLE_BIN" ]] || ! "$GRADLE_BIN" --version 2>/dev/null | grep -q "Gradle 9.4.0"; then
+            FOUND_GRADLE="$(find "$HOME/.gradle/wrapper/dists" -maxdepth 5 -type f -path '*/gradle-9.4.0/bin/gradle' 2>/dev/null | head -n 1 || true)"
+            if [[ -n "$FOUND_GRADLE" ]]; then
+              GRADLE_BIN="$FOUND_GRADLE"
+            fi
+          fi
+          if [[ -z "$GRADLE_BIN" ]]; then
+            echo "::error::Could not locate Gradle 9.4.0 binary"
+            exit 1
+          fi
+          echo "Resolved BERN_GRADLE=$GRADLE_BIN"
+          "$GRADLE_BIN" --version
+          if ! "$GRADLE_BIN" --version | grep -q "Gradle 9.4.0"; then
+            echo "::error::Expected Gradle 9.4.0 at $GRADLE_BIN"
+            exit 1
+          fi
+          echo "BERN_GRADLE=$GRADLE_BIN" >> "$GITHUB_ENV"
+
+      - name: Configure Android SDK and NDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$SDK_DIR" || ! -d "$SDK_DIR" ]]; then
+            echo "::error::ANDROID_HOME is not set or does not exist on this runner"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+
+          SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(ls -1 "$SDK_DIR"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [[ -z "$SDKMANAGER" || ! -x "$SDKMANAGER" ]]; then
+            echo "::error::sdkmanager not found under $SDK_DIR/cmdline-tools"
+            exit 1
+          fi
+
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+
+          BUILD_TOOLS_PKG="build-tools;37.0.0"
+          SDK_LIST="$("$SDKMANAGER" --list 2>/dev/null || true)"
+          if ! printf '%s\n' "$SDK_LIST" | grep -Fq "$BUILD_TOOLS_PKG"; then
+            FALLBACK_BT="$(printf '%s\n' "$SDK_LIST" | awk '{print $1}' | grep -E '^build-tools;(37|36)\.' | sort -V | tail -n 1 || true)"
+            if [[ -n "$FALLBACK_BT" ]]; then
+              BUILD_TOOLS_PKG="$FALLBACK_BT"
+            fi
+          fi
+          echo "Installing Android SDK packages: platforms;android-37 platform-tools $BUILD_TOOLS_PKG"
+          "$SDKMANAGER" "platforms;android-37" "platform-tools" "$BUILD_TOOLS_PKG"
+
+          NDK_DIR=""
+          if [[ -n "${ANDROID_NDK_HOME:-}" && -d "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt" ]]; then
+            NDK_DIR="$ANDROID_NDK_HOME"
+          elif [[ -n "${ANDROID_NDK_ROOT:-}" && -d "${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt" ]]; then
+            NDK_DIR="$ANDROID_NDK_ROOT"
+          else
+            LATEST_NDK="$(ls -d "$SDK_DIR"/ndk/* 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [[ -n "$LATEST_NDK" && -d "$LATEST_NDK/toolchains/llvm/prebuilt" ]]; then
+              NDK_DIR="$LATEST_NDK"
+            else
+              "$SDKMANAGER" "ndk;27.2.12479018"
+              NDK_DIR="$SDK_DIR/ndk/27.2.12479018"
+            fi
+          fi
+          echo "Using ANDROID_NDK_HOME=$NDK_DIR"
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+
+      - name: Ensure rustup and install Android Rust target
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+              | sh -s -- -y --default-toolchain none --profile minimal
+            export PATH="$HOME/.cargo/bin:$PATH"
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+          rustup toolchain install
+          rustup target add aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: android
+
+      - name: Download bern CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/bern"
+          curl -fSL "https://github.com/AimesSoft/Bern/releases/download/v${BERN_VERSION}/bern-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bern"
+          chmod +x "$RUNNER_TEMP/bern/bern"
+          echo "$RUNNER_TEMP/bern" >> "$GITHUB_PATH"
+
+      - name: Verify bern environment
+        run: |
+          bern --version
+          bern doctor || true
+
+      - name: Decode Android signing keystore (if configured)
+        env:
+          KEYSTORE_B64: ${{ secrets.BERN_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -n "$KEYSTORE_B64" ]]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/evihcra-release.jks"
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_PATH"
+            chmod 600 "$KEYSTORE_PATH"
+            if [[ ! -s "$KEYSTORE_PATH" ]]; then
+              echo "::error::Decoded Android keystore is empty"
+              exit 1
+            fi
+            echo "BERN_ANDROID_KEYSTORE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "Android release keystore decoded to runner temp directory."
+          else
+            echo "::notice::BERN_ANDROID_KEYSTORE_BASE64 secret is not configured; falling back to debug signing."
+          fi
+
+      - name: Package Android app
+        env:
+          BERN_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.BERN_ANDROID_KEYSTORE_PASSWORD }}
+          BERN_ANDROID_KEY_ALIAS: ${{ secrets.BERN_ANDROID_KEY_ALIAS }}
+          BERN_ANDROID_KEY_PASSWORD: ${{ secrets.BERN_ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -z "${BERN_ANDROID_KEYSTORE:-}" ]]; then
+            unset BERN_ANDROID_KEYSTORE BERN_ANDROID_KEYSTORE_PASSWORD BERN_ANDROID_KEY_ALIAS BERN_ANDROID_KEY_PASSWORD
+          elif [[ -z "${BERN_ANDROID_KEY_PASSWORD:-}" ]]; then
+            unset BERN_ANDROID_KEY_PASSWORD
+          fi
+          bern package --target android
+          ls -lh target/bern/dist
+
+      - name: Clean up Android keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/evihcra-release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evihcra-android-arm64
+          path: |
+            target/bern/dist/*.apk
+            target/bern/dist/*.aab
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: [macos, ios, linux, windows, android]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release == true && inputs.release_tag != '')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            gh release create "$INPUT_RELEASE_TAG" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --generate-notes
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --generate-notes
+          fi

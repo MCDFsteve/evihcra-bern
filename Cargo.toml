@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/evihcra-ffi",
+    "crates/evihcra-protocol",
+    "crates/evihcra-core",
+    "crates/evihcra-ui",
+]
+
+[workspace.package]
+version = "0.1.2"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+bern = "0.3.7"
+evihcra-ffi = { path = "crates/evihcra-ffi" }
+evihcra-protocol = { path = "crates/evihcra-protocol" }

@@ -1,0 +1,75 @@
+# Bern project configuration for Evihcra.
+
+[app]
+id = "evihcra"
+bundle_id = "com.henglie.evihcra.bern"
+version = "0.1.2"
+publisher = "Henglie / Bern"
+files_folder = true
+name = { "zh-Hans" = "不压缩包 Evihcra", "en" = "Evihcra", "ja" = "Evihcra", "ko" = "Evihcra", "fr" = "Evihcra", "ru" = "Evihcra", "tr" = "Evihcra" }
+
+[app.icon]
+default = "assets/icon.png"
+macos = "assets/app.icns"
+windows = "assets/app.ico"
+
+[[app.opens]]
+files = [".br"]
+menu = { "zh-Hans" = "用 Evihcra 解压 Bloatli", "en" = "Decompress Bloatli with Evihcra", "ja" = "Evihcra で Bloatli を展開", "ko" = "Evihcra로 Bloatli 압축 해제", "fr" = "Décompresser Bloatli avec Evihcra", "ru" = "Распаковать Bloatli в Evihcra", "tr" = "Evihcra ile Bloatli aç" }
+
+[languages]
+supported = ["zh-Hans", "en", "ja", "ko", "fr", "ru", "tr"]
+default = "zh-Hans"
+strict = true
+
+[theme]
+mode = "system"
+brand_seed = "#005FB8"
+
+[layouts]
+compact_below = 600
+
+[protocol]
+package = "evihcra-protocol"
+source = "crates/evihcra-protocol/src/lib.rs"
+
+[engine]
+package = "evihcra-core"
+path = "crates/evihcra-core"
+type = "evihcra_core::EvihcraEngine"
+
+[ui]
+package = "evihcra-ui"
+sources = [
+    "crates/evihcra-ui/src/lib.rs",
+    "crates/evihcra-ui/src/desktop.rs",
+    "crates/evihcra-ui/src/mobile.rs",
+    "crates/evihcra-ui/src/dialogs.rs",
+]
+root = "app"
+
+[resources]
+paths = ["images/icon.png", "images/contribution.jpg", "images/file-doc.svg"]
+
+[targets.macos]
+platform = "macos"
+channels = ["ipc"]
+
+[targets.windows]
+platform = "windows"
+channels = ["ipc"]
+
+[targets.linux]
+platform = "linux"
+channels = ["ipc"]
+
+[targets.ios]
+platform = "ios"
+channels = ["ipc"]
+frontends = ["swiftui"]
+
+[targets.android]
+platform = "android"
+channels = ["ipc"]
+android = { network = false, all_files_access = false, cxx_runtime = true, min_sdk = 26 }
+abis = ["arm64-v8a"]

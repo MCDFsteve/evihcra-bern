@@ -1,0 +1,51 @@
+name: macOS native
+on:
+  workflow_dispatch:
+  push:
+    paths: ['src/**', 'include/**', 'third_party/**', 'cmake/**', 'CMakeLists.txt', 'VERSION', 'tests/**', 'tools/package_macos.py', 'tools/distribution.py', 'distribution/manifest.json', 'README*.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'docs/images/**', '实验文件/**', '.github/workflows/macos.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build universal AppKit application
+        run: |
+          cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DEVIHCRA_CLI=OFF
+          cmake --build build/macos --parallel 3
+          ctest --test-dir build/macos --output-on-failure
+      - name: Prepare independent decoders
+        run: |
+          brew install sevenzip
+          python3 -m venv build/test-env
+          build/test-env/bin/pip install python-docx
+          build/test-env/bin/python tests/macos_gui_decode.py --fixtures build/macos/macos-gui-fixtures --sevenzip "$(command -v 7zz)"
+      - name: Package
+        run: |
+          build/test-env/bin/python tools/package_macos.py --app build/macos/Evihcra.app --output build/macos-distribution --self-encoder build/macos/Evihcra.app/Contents/MacOS/Evihcra --self-size-mib 10
+      - name: Verify the signed packaged application
+        run: |
+          ditto -x -k build/macos-distribution/Evihcra-$(cat VERSION)-macos-universal.zip build/verified-package
+          APP=build/verified-package/Evihcra-$(cat VERSION)-macos-universal/Evihcra.app
+          EXE=$APP/Contents/MacOS/Evihcra
+          codesign --verify --deep --strict "$APP"
+          7zz t build/macos-distribution/Evihcra-$(cat VERSION)-macos-universal.zip
+          build/test-env/bin/python tests/interop.py --exe "$EXE" --sevenzip "$(command -v 7zz)" --report build/macos-interop.json
+          build/test-env/bin/python tests/regression_011.py --exe "$EXE" --report build/macos-boundary.json
+          build/test-env/bin/python tests/localization.py --exe "$EXE" --report build/macos-localization.json
+          open "$APP"
+          sleep 5
+          pgrep -x Evihcra
+          osascript -e 'tell application "Evihcra" to quit'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Evihcra-macos-universal
+          path: |
+            build/macos-distribution/Evihcra-*-macos-universal.zip
+            build/macos-distribution/SHA256SUMS-macos.txt
+            build/macos-distribution/packages.json
+            build/macos-interop.json
+            build/macos-boundary.json
+            build/macos-localization.json
+            build/macos/macos-gui-fixtures/gui-report.json

@@ -1,0 +1,15 @@
+# 更新记录
+
+## Unreleased
+
+- 感谢 @Tpwalk1145 的 PR #12：修复旧版 Windows SDK 在 `NOMINMAX` 下的 GDI+ 编译问题，并在 Windows CI 补充 MSVC 原生 GUI 构建检查。
+- 响应 Issue #11：归档修改时间不再固定为 `1980-01-01`，新增修改时间模式支持——保留源文件时间（默认）、当前系统时间、自定义时间（`YYYY-MM-DD HH:MM:SS`）与固定 `1980-01-01`（确定性兼容模式），覆盖 ZIP / Office OPC / 7z / GZIP / TAR 容器、CLI `--mtime`、Windows / macOS / Android 界面及八语言文案。
+- 修复 7z 目录元数据：目录名不再带尾部 `/`，无数据流的条目写入 EmptyStream，含目录的归档写入 DOS/Unix 属性；py7zr 等读取器可正确还原目录。仅含文件的 7z 产物保持不变。
+
+## 0.1.2
+
+- 感谢 @Hansen0223 的 PR #6：新增 BZip2 编码（ZIP Method 12 / 7z `04 02 02` / `bz2` / `tar.bz2`），每字节一块的最宽 domino-chain 哈夫曼表，原始流约 522300%；XZ 多 Stream 4 过滤器链约 11200%；GZIP 多 Member 约 31000%。格式必需头、码表与校验均由解码器真实解析，不填充无效数据。
+- 感谢 @Sidler4Hare 的 PR #7：新增 Bloatli 膨胀编码（`.br` / `.tar.br`），Brotli 0–11 级、默认 11 级，实测单层约 96156%（961.56 倍）。内置 Google Brotli 1.2.1 解码部分（MIT），标准 Brotli 解码器可还原；新增 Linux 桌面打开器。
+- 启动时检测系统语言自动适配，未知语言默认英文；已保存的偏好优先，便于他人切换。
+- 更宽的目标比例在旧模板可达范围内时产物逐字节不变；JSON `streams` 增加 `xz_streams`、`gzip_members` 及 Bloatli 等级字段。
+- 已用 Python bz2 / lzma / gzip / zipfile / brotli 独立解码核验新格式，与 0.1.1 基线同输入 300% 产物逐字节一致。更多第三方解码器与实体设备验收边界见 README。
