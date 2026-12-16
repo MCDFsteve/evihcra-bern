@@ -1,7 +1,7 @@
 use evihcra_ffi::{
     create_archive, current_local_time_string, decode_bloatli, language_from_locale,
-    language_name, languages, plan_archive, repository, supported_language, text, version,
-    CancelToken, DecodeOptions, Options,
+    language_name, languages, parse_byte_size, plan_archive, repository, supported_language, text,
+    version, CancelToken, DecodeOptions, Options,
 };
 use std::fs;
 use std::path::PathBuf;
@@ -217,8 +217,60 @@ fn invalid_inputs_return_core_error_without_crashing() {
 }
 
 #[test]
+fn target_byte_size_parsing_and_planning() {
+    assert_eq!(parse_byte_size("1024", false).unwrap(), 1024);
+    assert_eq!(parse_byte_size("10 KiB", false).unwrap(), 10 * 1024);
+    assert_eq!(parse_byte_size("1.5 MiB", false).unwrap(), 1_572_864);
+    assert_eq!(parse_byte_size("2 MB", false).unwrap(), 2_000_000);
+    assert_eq!(parse_byte_size("0", true).unwrap(), 0);
+    assert_eq!(parse_byte_size("0", false).unwrap_err().key, "number");
+    assert_eq!(parse_byte_size("abc", false).unwrap_err().key, "number");
+    assert_eq!(
+        parse_byte_size("999999999999999999999 GiB", false)
+            .unwrap_err()
+            .key,
+        "size_overflow"
+    );
+
+    let dir = TempDir::new("target-size");
+    let input = dir.path.join("payload.bin");
+    let output = dir.path.join("sized.zip");
+    let payload = sample_payload(8 * 1024);
+    fs::write(&input, &payload).expect("write sample input");
+
+    let target_bytes = 64 * 1024u64;
+    let opts = Options {
+        inputs: vec![input],
+        output: output.clone(),
+        format: "zip".to_string(),
+        codec: "deflate".to_string(),
+        target_size: Some(target_bytes),
+        size_tolerance: -1,
+        ..Options::default()
+    };
+
+    let plan = plan_archive(&opts, None, None).expect("plan_archive with target_size");
+    assert_eq!(
+        plan.size_error,
+        (plan.archive_size as i64) - (target_bytes as i64)
+    );
+    assert!(
+        plan.size_error.abs() < 4096,
+        "expected archive close to 64 KiB, got archive_size={} size_error={}",
+        plan.archive_size,
+        plan.size_error
+    );
+    assert!(plan.plan_json.contains("\"target_bytes\":65536"));
+    assert!(plan.plan_json.contains("\"error_bytes\":"));
+
+    let created = create_archive(&opts, None, None).expect("create_archive with target_size");
+    assert_eq!(fs::metadata(&output).unwrap().len(), created.archive_size);
+    assert_eq!(created.archive_size, plan.archive_size);
+}
+
+#[test]
 fn i18n_and_metadata_apis_work() {
-    assert_eq!(version(), "0.1.2");
+    assert_eq!(version(), "0.1.4");
     assert!(repository().starts_with("https://github.com/"));
 
     let langs = languages();

@@ -1,4 +1,4 @@
-<p align="center"><a href="README.md">简体中文</a> · <a href="README_JA.md">日本語</a> · <b>한국어</b> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <a href="README_TR.md">Türkçe</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README_ZH_TW.md">繁體中文</a> · <a href="README_JA.md">日本語</a> · <b>한국어</b> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <a href="README_TR.md">Türkçe</a></p>
 
 <p align="center"><img src="docs/images/icon.png" width="112" height="112" alt="Evihcra 아이콘" /></p>
 
@@ -7,8 +7,8 @@
 <p align="center"><b>파일을 더 크게 만들어도, 정상적으로 압축을 풀 수 있습니다.</b><br/>무의미한 채우기 데이터 없이 표준 압축 형식을 사용합니다. 모든 처리는 로컬에서 수행하며 네이티브 Windows UI와 CLI를 제공합니다.</p>
 
 ## 📥 다운로드
-
-- [GitHub Releases · v0.1.2](https://github.com/Henglie/Evihcra/releases/tag/v0.1.2)
+ 
+- [GitHub Releases · v0.1.4](https://github.com/Henglie/Evihcra/releases/tag/v0.1.4)
 - Windows x64 / x86 / ARM64, Linux x64 CLI, macOS Universal, Android 테스트 패키지. 전체 패키지는 Evihcra 자체로 인코딩하며 앞의 다섯 패키지는 약 **10 MiB**입니다. 3 ABI Android APK 자체가 10 MiB를 초과하므로 Android 전체 패키지는 약 **24 MiB**입니다. `SHA256SUMS.txt`를 제공합니다. [macOS 빌드 상태](https://github.com/Henglie/Evihcra/actions/workflows/macos.yml).
 - [바이두 넷디스크](https://pan.baidu.com/s/1EH207Hm-uszWzZke2Tq7gg?pwd=0000) · 추출 코드: `0000`
 - [Quark Drive](https://pan.quark.cn/s/886145399d4d)
@@ -18,8 +18,8 @@
 ## ✨ 주요 기능
 
 - 파일이나 폴더를 **원본보다 큰 압축 파일**로 만듭니다. 일반 압축 해제 프로그램으로 원본을 복원할 수 있습니다.
-- `300%` 같은 목표 비율을 입력하고, 실제 가능한 크기와 비율을 미리 확인한 뒤 생성합니다.
-- 최대화 옵션으로 현재 인코딩 템플릿의 ‘비효율’을 최대한 활용합니다. DEFLATE는 1바이트마다 블록 하나를 쓰고 각 블록에 RFC 1951이 허용하는 가장 넓은 동적 헤더를 붙여 원시 스트림 기준 약 **28950%**, XZ는 1바이트마다 SHA-256으로 검사하는 Block 하나를 써서 약 **6200%**, 7z LZMA2는 1바이트마다 LZMA 인코딩 청크 하나를 써서 약 **1200%**에 이릅니다.
+- `300%` 같은 목표 비율이나 `10 MiB` 같은 목표 크기를 입력하고, 도달 가능한 결과를 미리 확인한 뒤 생성합니다.
+- 최대화 옵션으로 현재 인코딩 템플릿의 ‘비효율’을 최대한 활용합니다. DEFLATE는 1바이트마다 블록 하나를 쓰고 각 블록에 RFC 1951이 허용하는 가장 넓은 동적 헤더를 붙여 원시 스트림 기준 약 **28950%**(GZIP 다중 Member 연결 시 약 **31000%**), XZ는 1바이트마다 SHA-256 검사 4-필터 독립 Stream을 써서 약 **11200%**, 7z LZMA2는 1바이트마다 LZMA 인코딩 청크 하나를 써서 약 **1200%**, Bloatli 레벨 11은 최대 **96250%**, BZip2는 6개 도미노 체인 테이블로 약 **522300%**에 이릅니다([압축률 상·하한 수학 증명(영어)](docs/BOUNDS_PROOF_EN.md)).
 - 스트리밍 읽기·쓰기 및 암호화. 입력·출력 크기, 항목 수, 블록 수에 기본 상한이 없으며 큰 ZIP은 자동으로 ZIP64를 사용합니다.
 - ZIP, 7z, gzip, zlib, XZ와 폴더용 TAR 조합 형식을 생성합니다.
 - ZIP AES-256, ZipCrypto 또는 7z AES-256으로 내용을 보호합니다.
@@ -33,7 +33,7 @@
 
 1. **Evihcra.exe**를 엽니다.
 2. 파일/폴더 추가 버튼을 누르거나 창으로 끌어다 놓습니다.
-3. 오른쪽에서 형식, 목표 비율, 암호화 방식을 선택합니다.
+3. 오른쪽에서 형식, 목표(`%` 비율 또는 바이트 단위 크기), 암호화 방식을 선택합니다.
 4. 아래에서 아직 존재하지 않는 출력 파일명을 지정합니다.
 5. 크기 예측 버튼으로 원본 크기, 출력 크기, 실제 비율을 확인합니다.
 6. 생성 버튼을 누릅니다. 완료 후 출력 폴더를 열어 일반 프로그램으로 압축을 풉니다.
@@ -151,17 +151,21 @@ ZIP32의 크기, 오프셋, 항목 수 범위를 넘으면 자동으로 ZIP64를
 
 ## 📝 변경 사항
 
-### 0.1.2
+### 0.1.4
 
-- BZip2(약 522300%), 다중 스트림 XZ(약 11200%), 다중 Member GZIP(약 31000%), Bloatli Brotli 팽창(약 96156%) 추가.
-- 시작 시 시스템 언어를 감지하며, 알 수 없으면 영어로 대체합니다. 저장된 설정이 우선됩니다.
-- `bz2` / `tar.bz2` / `br` / `tar.br` 추가. 이전 템플릿 도달 범위 내 출력은 0.1.1과 바이트 단위로 동일.
+- **추가**: DEFLATE 혼합 폭 일반 블록과 15-bit fat block 계획·인코딩(Issue #20). 압축률 상하한 수학 증명 및 검증 스크립트(@0jiyejia0 기여). 비트스트림·컨테이너 예산 요약표와 상수 일관성 테스트(@siquxhe 기여). 번체 중문 README(@0w0d 기여).
+- **개선**: 3개 플랫폼 CI에 독립 디코더 상호운용, 8개 언어 현지화, 회귀, Google Brotli 교차 검증 추가(@siquxhe 기여). ZIP / OPC 입력 호환성 회귀 추가(@takomitkm 기여). 웹 다운스트림 `Evihcra-web` 감사 표기 추가(@xinaovo).
+- **수정**: `README_ZH_TW.md`가 추적되지만 배포 매니페스트에 없어 `tools/distribution.py`가 `.gitignore drift`를 보고하던 문제 수정.
+
+전체 기록은 [CHANGELOG.md](CHANGELOG.md)를 참고하세요.
 
 
 ## 🌈 커뮤니티
 
 - [Linux.Do](https://linux.do) — 이 프로젝트는 LinuxDo 커뮤니티를 높이 평가합니다!
 - 네이티브 macOS UI를 기여한 [@mitian233](https://github.com/mitian233)에게 감사드립니다. [@xinaovo](https://github.com/xinaovo)의 Linux GUI / AppImage 프로토타입은 [Issue #2](https://github.com/Henglie/Evihcra/issues/2)에서 별도로 진행 중입니다.
+- 다운스트림 프로젝트 및 감사: Rust 선언형 네이티브 UI 프레임워크 [Bern](https://github.com/AimesSoft/Bern)을 기반으로 FFI를 통해 본 프로젝트의 C/C++17 코어를 재사용하며 macOS / Windows / Linux / Android / iOS 5개 플랫폼으로 이식한 서드파티 버전 [evihcra-bern](https://github.com/MCDFsteve/evihcra-bern)을 만든 [@MCDFsteve](https://github.com/MCDFsteve)에게 감사드립니다([Issue #15](https://github.com/Henglie/Evihcra/issues/15)).
+- 다운스트림 프로젝트 및 감사: 코어를 WASM으로 컴파일해 브라우저에서 로컬로 실행하며 파일을 업로드하지 않는 웹 버전 [Evihcra-web](https://github.com/xinaovo/Evihcra-web)(1회 출력 상한 4 GiB)을 만든 [@xinaovo](https://github.com/xinaovo)에게 감사드립니다([Issue #31](https://github.com/Henglie/Evihcra/issues/31)).
 
 ## ⭐ Star 추이
 
@@ -169,7 +173,7 @@ ZIP32의 크기, 오프셋, 항목 수 범위를 넘으면 자동으로 ZIP64를
 
 ## 📚 문서와 라이선스
 
-- [소개 기사(중국어)](介绍文章.md) · [개발 안내(중국어)](CONTRIBUTING.md)
+- [소개 기사(중국어)](介绍文章.md) · [개발 안내(중국어)](CONTRIBUTING.md) · [압축률 상·하한 수학 증명(영어)](docs/BOUNDS_PROOF_EN.md)
 - 공개 저장소: https://github.com/Henglie/Evihcra
 - 작성자: 恒烈 / Henglie / EternalBlaze.
 - [Apache License 2.0](LICENSE) 적용. 내장 구성 요소는 [NOTICE](NOTICE)를 참조하세요.

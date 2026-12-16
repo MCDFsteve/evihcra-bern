@@ -1,14 +1,14 @@
-<p align="center"><b>简体中文</b> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <a href="README_TR.md">Türkçe</a></p>
+<p align="center"><b>简体中文</a> · <a href="README_ZH_TW.md">繁體中文</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <a href="README_TR.md">Türkçe</a></p>
 
 <p align="center"><img src="docs/images/icon.png" width="112" height="112" alt="不压缩包图标" /></p>
 
 <h1 align="center">不压缩包 · Evihcra</h1>
 
 <p align="center"><b>把文件压得更大，还能正常解压。</b><br/>不塞无效数据，使用标准归档格式。纯本地运行，原生 Windows 界面，支持命令行。</p>
-
+ 
 ## 📥 下载
 
-- GitHub Releases：[v0.1.2](https://github.com/Henglie/Evihcra/releases/tag/v0.1.2)
+- GitHub Releases：[v0.1.4](https://github.com/Henglie/Evihcra/releases/tag/v0.1.4)
 - Windows x64 / x86 / ARM64、Linux x64 CLI、macOS Universal、Android 测试包；完整包均由 Evihcra 自己编码，前五包约 **10 MiB**。Android 三架构 APK 本身超过 10 MiB，完整包约 **24 MiB**；附 `SHA256SUMS.txt`。构建状态见 [Actions](https://github.com/Henglie/Evihcra/actions/workflows/macos.yml)。
 - 百度网盘下载：[https://pan.baidu.com/s/1EH207Hm-uszWzZke2Tq7gg?pwd=0000](https://pan.baidu.com/s/1EH207Hm-uszWzZke2Tq7gg?pwd=0000)
 - 夸克网盘下载：[https://pan.quark.cn/s/886145399d4d](https://pan.quark.cn/s/886145399d4d)
@@ -18,8 +18,8 @@
 ## ✨ 它能做什么
 
 - 把文件或文件夹生成 **比原始数据更大的压缩包**，让普通解压软件（如：winrar、7z、360解压、winzip、好压、快压）正常还原原文件。
-- 输入目标比例，例如 `300%`，先预估产物大小和实际可达比例，再生成文件。
-- 勾选“最大化”，让当前编码模板尽量发挥“低效率”：DEFLATE 每字节一个块、每块用 RFC 1951 允许的最宽动态表头，原始流约 **28950%**；XZ 每字节一个带 SHA-256 校验的 Block，约 **6200%**；7z LZMA2 每字节一个 LZMA 编码块，约 **1200%**。
+- 输入目标比例（例如 `300%`）或目标体积（例如 `10 MiB`），先预估产物大小和实际可达结果，再生成文件。
+- 勾选“最大化”，让当前编码模板尽量发挥“低效率”：DEFLATE 每字节一个块、每块用 RFC 1951 允许的最宽动态表头，原始流约 **28950%**（GZIP 多 Member 串联约 **31000%**）；XZ 每字节一个带 SHA-256 校验的 4 过滤器独立 Stream，约 **11200%**；7z LZMA2 每字节一个 LZMA 编码块，约 **1200%**；Bloatli 11 级渐近可达 **96250%**；BZip2 每字节 6 组多米诺链码表，约 **522300%**（详见 [压缩率上下限数学证明](docs/BOUNDS_PROOF.md)）。
 - 流式读写与加密，默认不设输入、输出大小或块数上限；大 ZIP 自动使用 ZIP64。
 - 创建 ZIP、7z、gzip、zlib、XZ，以及目录用的 TAR 组合格式。
 - 使用 ZIP AES-256、ZipCrypto 或 7z AES-256 保护内容。
@@ -35,7 +35,7 @@
 
 1. 打开 **Evihcra.exe**。
 2. 点“添加文件”或“添加文件夹”，也可以直接拖入窗口。
-3. 在右侧选择格式、目标比例和密码保护方式。
+3. 在右侧选择格式、目标（支持按 `%` 比例或按 `B` / `KiB` / `MiB` / `GiB` / `KB` / `MB` / `GB` 目标体积）和密码保护方式。
 4. 在底部选择一个尚不存在的输出文件。
 5. 点 **“预估体积”**，查看原始大小、产物大小和实际比例。
 6. 点 **“生成不压缩包”**，完成后打开输出目录，用普通解压软件解压。
@@ -102,7 +102,7 @@ evihcra-cli decompress folder.tar.br
 tar -xf folder.tar
 ```
 
-CLI 在没有显式目标时按所选等级生成。可同时给出 `--target` 和 `--tolerance`，目标仍是百分比。裸 `.br` 只保存内容，恢复文件名来自去掉 `.br` 的输入名或 `-o`。解码器会检查完整流和结束位置；Brotli 格式本身没有内容校验和。Linux 桌面打开器支持在文件管理器中双击、选择恢复位置，并将保存好的 TAR 交给系统归档管理器。[构建与桌面安装](CONTRIBUTING.md#bloatli-linux)
+CLI 在没有显式目标时按所选等级生成。可配合 `--target` 与 `--tolerance` 指定目标百分比，或配合 `--target-size` 与 `--size-tolerance` 指定目标体积。裸 `.br` 只保存内容，恢复文件名来自去掉 `.br` 的输入名或 `-o`。解码器会检查完整流和结束位置；Brotli 格式本身没有内容校验和。Linux 桌面打开器支持在文件管理器中双击、选择恢复位置，并将保存好的 TAR 交给系统归档管理器。[构建与桌面安装](CONTRIBUTING.md#bloatli-linux)
 
 ## 🖼️ 界面预览
 
@@ -153,6 +153,9 @@ macOS 使用 AppKit 原生 `.app`，Intel / Apple Silicon 共用 Universal 包�
 # 比例误差最多 0.1 个百分点
 .\Evihcra.exe create "data.bin" -o "data.gz" --target 300 --tolerance 0.1
 
+# 按目标体积生成归档（支持无单位/B、KB..TB、K/KiB..T/TiB），误差上限 0 字节
+.\Evihcra.exe create "资料" -o "资料-10MiB.zip" --target-size 10MiB --size-tolerance 0
+
 # 7z 加密，密码交互输入
 .\Evihcra.exe create "资料" -o "资料.7z" --encryption aes256 --ask-password
 
@@ -179,9 +182,9 @@ macOS 使用 AppKit 原生 `.app`，Intel / Apple Silicon 共用 Universal 包�
 
 ## 📋 当前边界
 
-- “最大化”只针对当前编码模板；若主动设置了任务限制则同时服从该限制，未宣称数学全局最优。多文件比例规划也不保证全局最近解。
+- “最大化”只针对当前编码模板；若主动设置了任务限制则同时服从该限制，未宣称数学全局最优。多文件比例或目标体积规划也不保证全局最近解。
 - **33100% 是旧数学说明对原始 DEFLATE 流的粗上界，不是普遍可达的“最大化”档位。** “最大化”的每个 DEFLATE 块只装 1 字节：286 个字面量/长度码长和 30 个距离码长都用 7 位码长码写出，块结束符和字面量各 15 位，每字节 2316 位，原始流渐近 28950%。在“每块至少承载 1 字节”的约束下，这已是 RFC 1951 动态块的上限；容器开销另计，小文件的完整包比例可以更高。实测 1 字节、文件名 `one.bin` 的输入生成 402 字节 ZIP（40200%），Python、Info-ZIP、7-Zip 均可解压。目标比例在旧模板可达范围内时，产物与 0.1.1 逐字节相同；超出时才启用最宽表头、LZMA 编码块和多 Block XZ。多 Block XZ 使用 SHA-256 校验，只支持 CRC 校验的解码库（如 Rust 的 lzma-rs 0.3）无法读取；XZ Index 不能超过 16 GiB，所以 Block 数在约 86 亿个之后不再增加。0.1.1 极限流已通过 1 / 7 / 97 / 65536 字节分段独立解码；实际删去尾部字节时均识别为未完成。中间件仍须循环处理未消费的输入，并检查流结束、校验和、实际文件长度。反馈原包和中间件信息尚未取得，故障根因未确认。
-- 文件字节、路径和空目录是保真目标；当前不完整保留原时间戳、ACL 等文件系统元数据。
+- 文件字节、路径和空目录是保真目标；支持保留或指定归档修改时间（`--mtime`），不保留 ACL 等其他文件系统元数据。
 - Windows x64 / x86 已做运行验证；Windows GUI 主要在 x64 验证。ARM64 已交叉构建，尚未做目标设备验收。Android x86_64 在 Android 13 模拟器通过 JNI 编码、独立解码和 Unicode 检查；ARM 架构未做真机验收。macOS 的远端构建、运行与打包结果见 Actions；Linux 提供创建用 CLI 和可选的原生 Qt 6 Bloatli 打开器。
 
 ## 💖 隐私与投喂
@@ -192,17 +195,21 @@ macOS 使用 AppKit 原生 `.app`，Intel / Apple Silicon 共用 Universal 包�
 
 ## 📝 更新日志
 
-### 0.1.2
+### 0.1.4
 
-- 新增 BZip2（约 522300%）、XZ 多流（约 11200%）、GZIP 多 Member（约 31000%）与 Bloatli Brotli 膨胀（约 96156%）。
-- 启动时自动适配系统语言，未知语言默认英文，已保存偏好优先。
-- 新增 `bz2` / `tar.bz2` / `br` / `tar.br` 格式；旧模板可达范围内产物与 0.1.1 逐字节一致。
+- **新增**：支持 DEFLATE 混合宽度普通块与 15-bit fat block 规划及编码（Issue #20）；新增压缩率上下限数学证明与验证脚本（感谢 @0jiyejia0）；新增位流与容器预算速查表及常量一致性测试（感谢 @siquxhe）；新增繁体中文 README（感谢 @0w0d）。
+- **优化**：三平台 CI 接入独立解码器互通、八语言本地化、回归与 Google Brotli 交叉校验（感谢 @siquxhe）；补充 ZIP / OPC 输入兼容性回归（感谢 @takomitkm）；增补网页版下游 `Evihcra-web` 致谢（@xinaovo）。
+- **修复**：修复 `README_ZH_TW.md` 未登记进发行清单导致 `tools/distribution.py` 报 `.gitignore drift` 的问题。
+
+完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 
 
 ## 🌈 Community
 
 - [Linux.Do](https://linux.do) — 本项目非常认可 LinuxDo 社区！
 - 感谢 [@mitian233](https://github.com/mitian233) 的原生 macOS 界面贡献；[@xinaovo](https://github.com/xinaovo) 提供的 Linux GUI / AppImage 原型正在 [Issue #2](https://github.com/Henglie/Evihcra/issues/2) 独立跟进。
+- 下游项目与致谢：感谢 [@MCDFsteve](https://github.com/MCDFsteve) 提供的第三方原生 UI 移植版 [evihcra-bern](https://github.com/MCDFsteve/evihcra-bern)（基于 Rust 声明式原生 UI 框架 [Bern](https://github.com/AimesSoft/Bern)，通过 FFI 复用本项目 C/C++17 核心，适配 macOS / Windows / Linux / Android / iOS 五端；见 [Issue #15](https://github.com/Henglie/Evihcra/issues/15)）。
+- 下游项目与致谢：感谢 [@xinaovo](https://github.com/xinaovo) 提供的网页版 [Evihcra-web](https://github.com/xinaovo/Evihcra-web)（核心编译为 WASM 在浏览器本地运行，不上传文件，单次输出上限 4 GiB；见 [Issue #31](https://github.com/Henglie/Evihcra/issues/31)）。
 
 ## ⭐ Star 趋势
 
@@ -210,7 +217,7 @@ macOS 使用 AppKit 原生 `.app`，Intel / Apple Silicon 共用 Universal 包�
 
 ## 📚 文档与许可
 
-- [介绍文章](介绍文章.md) · [开发说明](CONTRIBUTING.md)
+- [介绍文章](介绍文章.md) · [开发说明](CONTRIBUTING.md) · [压缩率上下限数学证明](docs/BOUNDS_PROOF.md) · [位流与容器预算速查](docs/BITSTREAM_BUDGET.md)
 - 公开仓库：https://github.com/Henglie/Evihcra
 - 作者：恒烈 / Henglie / EternalBlaze。
 - 项目采用 [Apache License 2.0](LICENSE)；内置开源组件见 [NOTICE](NOTICE)。

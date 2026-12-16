@@ -36,6 +36,9 @@ struct EvihcraOptions {
     std::int32_t bloatli_quality;
     const char *mtime_mode;
     const char *custom_mtime;
+    bool has_target_size;
+    std::uint64_t target_size;
+    std::int64_t size_tolerance;
 };
 
 struct EvihcraMember {
@@ -74,6 +77,7 @@ struct EvihcraPlanResult {
     bool uses_zip64;
     bool repacked_document;
     std::int64_t archive_mtime_unix;
+    std::int64_t size_error;
     EvihcraMember *members;
     std::size_t member_count;
     EvihcraEncodingPlan *streams;
@@ -87,6 +91,13 @@ struct EvihcraDecodeResult {
     char *error_detail;
     std::uint64_t input_bytes;
     std::uint64_t output_bytes;
+};
+
+struct EvihcraParseSizeResult {
+    bool ok;
+    char *error_key;
+    char *error_detail;
+    std::uint64_t bytes;
 };
 
 namespace {
@@ -202,6 +213,9 @@ EvihcraPlanResult run_archive_op(const EvihcraOptions *opts,
             core_opts.mtime_mode = opts->mtime_mode;
         if (opts->custom_mtime && *opts->custom_mtime)
             core_opts.custom_mtime = opts->custom_mtime;
+        if (opts->has_target_size)
+            core_opts.target_size = opts->target_size;
+        core_opts.size_tolerance = opts->size_tolerance;
 
         auto control = make_control(cancel, progress_cb, progress_user_data);
         auto plan = write ? evihcra::create_archive(core_opts, control)
@@ -217,6 +231,7 @@ EvihcraPlanResult run_archive_op(const EvihcraOptions *opts,
         out.uses_zip64 = plan.uses_zip64;
         out.repacked_document = plan.repacked_document;
         out.archive_mtime_unix = plan.archive_mtime_unix;
+        out.size_error = plan.size_error;
 
         if (!plan.members.empty()) {
             auto *members = static_cast<EvihcraMember *>(
@@ -388,6 +403,35 @@ void evihcra_decode_result_free(EvihcraDecodeResult *result) noexcept {
     std::free(result->error_key);
     std::free(result->error_detail);
     *result = EvihcraDecodeResult{};
+}
+
+EvihcraParseSizeResult evihcra_parse_byte_size(const char *text, bool allow_zero) noexcept {
+    EvihcraParseSizeResult out{};
+    try {
+        out.bytes = evihcra::parse_byte_size(safe_string(text), allow_zero);
+        out.ok = true;
+    } catch (const evihcra::Error &e) {
+        out.ok = false;
+        out.error_key = dup_string(e.key);
+        out.error_detail = dup_cstr(e.what());
+    } catch (const std::exception &e) {
+        out.ok = false;
+        out.error_key = dup_cstr("number");
+        out.error_detail = dup_cstr(e.what());
+    } catch (...) {
+        out.ok = false;
+        out.error_key = dup_cstr("internal");
+        out.error_detail = dup_cstr("unknown C++ exception");
+    }
+    return out;
+}
+
+void evihcra_parse_size_result_free(EvihcraParseSizeResult *result) noexcept {
+    if (!result)
+        return;
+    std::free(result->error_key);
+    std::free(result->error_detail);
+    *result = EvihcraParseSizeResult{};
 }
 
 void evihcra_string_free(char *s) noexcept {

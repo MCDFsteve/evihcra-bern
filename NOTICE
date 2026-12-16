@@ -6,7 +6,7 @@ This repository is a native cross-platform GUI port of Henglie/Evihcra
 Project-authored code in this repository is licensed under Apache-2.0. See LICENSE.
 
 The vendored upstream core sources under crates/evihcra-ffi/vendor/Evihcra/
-are from Henglie/Evihcra (commit df51fa687aac43e7881c27bffe0f8c9cad58d0d6).
+are from Henglie/Evihcra (tag v0.1.4, commit b1d10ff4f8a7316f5d609afa349305cc0b221c30).
 Original upstream NOTICE follows:
 
 --------------------------------------------------------------------------------

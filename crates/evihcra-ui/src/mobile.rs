@@ -274,39 +274,74 @@ pub fn mobile_main(
                                 }
 
                                 Column(gap: 4) {
-                                    Text(
-                                        content: tr! {
-                                            "zh-Hans" => "比例 (%)",
-                                            "en" => "Ratio (%)",
-                                            "ja" => "比率 (%)",
-                                            "ko" => "비율 (%)",
-                                            "fr" => "Rapport (%)",
-                                            "ru" => "Размер (%)",
-                                            "tr" => "Oran (%)"
-                                        },
-                                        style: footnote,
-                                        emphasis: secondary
-                                    )
-                                    Stack(
-                                        variant: input_field,
-                                        enabled: app.can_edit_target && !app.busy,
-                                        align: leading
-                                    ) {
-                                        Row(variant: input_pad, align: center) {
-                                            TextInput(
-                                                id: mobile_target_ratio,
+                                    if app.using_target_size {
+                                        Text(
+                                            content: tr! {
+                                                "zh-Hans" => "目标体积",
+                                                "en" => "Target size",
+                                                "ja" => "目標サイズ",
+                                                "ko" => "목표 크기",
+                                                "fr" => "Taille cible",
+                                                "ru" => "Целевой размер",
+                                                "tr" => "Hedef boyut"
+                                            },
+                                            style: footnote,
+                                            emphasis: secondary
+                                        )
+                                    } else {
+                                        Text(
+                                            content: tr! {
+                                                "zh-Hans" => "目标比例 (%)",
+                                                "en" => "Target ratio (%)",
+                                                "ja" => "目標比率 (%)",
+                                                "ko" => "목표 비율 (%)",
+                                                "fr" => "Rapport cible (%)",
+                                                "ru" => "Целевой размер (%)",
+                                                "tr" => "Hedef oran (%)"
+                                            },
+                                            style: footnote,
+                                            emphasis: secondary
+                                        )
+                                    }
+                                    Row(gap: 8, align: center) {
+                                        Stack(
+                                            variant: input_field,
+                                            enabled: app.can_edit_target && !app.busy,
+                                            align: leading
+                                        ) {
+                                            Row(variant: input_pad, align: center) {
+                                                TextInput(
+                                                    id: mobile_target_ratio,
+                                                    label: tr! {
+                                                        "zh-Hans" => "目标",
+                                                        "en" => "Target",
+                                                        "ja" => "目標",
+                                                        "ko" => "목표",
+                                                        "fr" => "Cible",
+                                                        "ru" => "Цель",
+                                                        "tr" => "Hedef"
+                                                    },
+                                                    label_hidden: true,
+                                                    current: app.target_text
+                                                ) => app.set_target_text(app.target_text)
+                                            }
+                                        }
+                                        Stack(enabled: app.can_edit_target && !app.busy, width: 88) {
+                                            Picker(
+                                                id: mobile_target_unit,
                                                 label: tr! {
-                                                    "zh-Hans" => "比例 (%)",
-                                                    "en" => "Ratio (%)",
-                                                    "ja" => "比率 (%)",
-                                                    "ko" => "비율 (%)",
-                                                    "fr" => "Rapport (%)",
-                                                    "ru" => "Размер (%)",
-                                                    "tr" => "Oran (%)"
+                                                    "zh-Hans" => "目标单位",
+                                                    "en" => "Target unit",
+                                                    "ja" => "目標の単位",
+                                                    "ko" => "목표 단위",
+                                                    "fr" => "Unité cible",
+                                                    "ru" => "Единица цели",
+                                                    "tr" => "Hedef birimi"
                                                 },
                                                 label_hidden: true,
-                                                current: app.target_text
-                                            ) => app.set_target_text(app.target_text)
+                                                selected: app.target_unit,
+                                                style: menu
+                                            ) => app.set_target_unit(app.target_unit)
                                         }
                                     }
                                 }
@@ -644,6 +679,23 @@ pub fn mobile_main(
                                 )
                                 Spacer
                                 Text(content: app.result_ratio)
+                            }
+                            if app.has_size_difference {
+                                Row(align: center) {
+                                    Text(
+                                        content: tr! {
+                                            "zh-Hans" => "与目标相差",
+                                            "en" => "Difference from target",
+                                            "ja" => "目標との差",
+                                            "ko" => "목표와의 차이",
+                                            "fr" => "Écart à la cible",
+                                            "ru" => "Отклонение от цели",
+                                            "tr" => "Hedeften fark"
+                                        }
+                                    )
+                                    Spacer
+                                    Text(content: app.result_size_difference)
+                                }
                             }
 
                             if app.can_share_output {

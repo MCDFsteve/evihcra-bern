@@ -3,7 +3,7 @@
 [app]
 id = "evihcra"
 bundle_id = "com.henglie.evihcra.bern"
-version = "0.1.2"
+version = "0.1.4"
 publisher = "Henglie / Bern"
 files_folder = true
 name = { "zh-Hans" = "不压缩包 Evihcra", "en" = "Evihcra", "ja" = "Evihcra", "ko" = "Evihcra", "fr" = "Evihcra", "ru" = "Evihcra", "tr" = "Evihcra" }

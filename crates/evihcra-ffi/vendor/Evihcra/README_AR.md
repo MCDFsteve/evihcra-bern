@@ -1,14 +1,14 @@
-<p align="center"><a href="README.md">简体中文</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <b>العربية</b> · <a href="README_TR.md">Türkçe</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README_ZH_TW.md">繁體中文</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <b>العربية</b> · <a href="README_TR.md">Türkçe</a></p>
 
 <p align="center"><img src="docs/images/icon.png" width="112" height="112" alt="أيقونة Evihcra" /></p>
 
-<h1 align="center">Evihcra · 不压缩包</h1>
+<h1 align="center">Evihcra · 不压缩包</h1> 
 
 <p align="center" dir="rtl"><b>اجعل الملفات أكبر، مع بقائها قابلة للاستخراج بشكل طبيعي.</b><br/>صيغ أرشفة قياسية، بلا حشو عديم الفائدة. معالجة محلية، وواجهة Windows أصلية، وسطر أوامر.</p>
 
 ## 📥 التنزيل
 
-- [GitHub Releases · v0.1.2](https://github.com/Henglie/Evihcra/releases/tag/v0.1.2)
+- [GitHub Releases · v0.1.4](https://github.com/Henglie/Evihcra/releases/tag/v0.1.4)
 - حزم Windows x64 / x86 / ARM64، وسطر أوامر Linux x64، وحزمة macOS Universal، وحزمة Android تجريبية. يرمّز Evihcra الحزم الكاملة بنفسه: نحو **10 MiB** للحزم الخمس الأولى. ملف APK لـ Android بثلاث معماريات ABI يتجاوز أصلًا 10 MiB، لذا تبلغ حزمته الكاملة نحو **24 MiB**. يُرفق `SHA256SUMS.txt`. [حالة بناء macOS](https://github.com/Henglie/Evihcra/actions/workflows/macos.yml).
 - [Baidu Netdisk](https://pan.baidu.com/s/1EH207Hm-uszWzZke2Tq7gg?pwd=0000) · رمز الوصول: `0000`
 - [Quark Drive](https://pan.quark.cn/s/886145399d4d)
@@ -18,8 +18,8 @@
 ## ✨ ما الذي يقدمه؟
 
 - إنشاء **أرشيفات أكبر من البيانات الأصلية** انطلاقًا من ملفات أو مجلدات، ويمكن استخراجها ببرامج فك الضغط المعتادة لاستعادة الملفات الأصلية.
-- إدخال نسبة مستهدفة مثل `300%`، ومعاينة الحجم والنسبة القابلين للتحقيق قبل الإنشاء.
-- خيار التعظيم يستغل «عدم كفاءة» قالب الترميز الحالي إلى أقصى حد: في DEFLATE كتلة واحدة لكل بايت، ولكل كتلة أعرض ترويسة ديناميكية يسمح بها RFC 1951، فيبلغ التدفق الخام نحو **28950%**؛ وفي XZ كتلة Block واحدة لكل بايت مع تحقق SHA-256، نحو **6200%**؛ وفي 7z LZMA2 مقطع واحد مُرمَّز بـ LZMA لكل بايت، نحو **1200%**.
+- إدخال نسبة مستهدفة (مثل `300%`) أو حجم مستهدف بالبايت (مثل `10 MiB`)، ومعاينة النتيجة الممكنة قبل الإنشاء.
+- خيار التعظيم يستغل «عدم كفاءة» قالب الترميز الحالي إلى أقصى حد: في DEFLATE كتلة واحدة لكل بايت، ولكل كتلة أعرض ترويسة ديناميكية يسمح بها RFC 1951، فيبلغ التدفق الخام نحو **28950%** (أو **31000%** مع أعضاء GZIP متسلسلة)؛ وفي XZ تدفق Stream مستقل بأربعة مرشحات مع تحقق SHA-256 لكل بايت، نحو **11200%**؛ وفي 7z LZMA2 مقطع واحد مُرمَّز بـ LZMA لكل بايت، نحو **1200%**؛ وفي Bloatli المستوى 11 حتى **96250%**؛ وفي BZip2 نحو **522300%** بستة جداول متتالية ([البرهان الرياضي للحدود، بالإنجليزية](docs/BOUNDS_PROOF_EN.md)).
 - قراءة وكتابة وتشفير متدفق، بلا حدود افتراضية لحجم الإدخال أو الإخراج أو عدد العناصر أو الكتل. يستخدم ZIP64 تلقائيًا عند الحاجة.
 - إنشاء ZIP و7z وgzip وzlib وXZ، وصيغ TAR المركبة للمجلدات.
 - حماية المحتوى باستخدام ZIP AES-256 أو ZipCrypto أو 7z AES-256.
@@ -33,7 +33,7 @@
 
 1. افتح **Evihcra.exe**.
 2. أضف ملفات أو مجلدًا بالأزرار، أو اسحب العناصر إلى النافذة.
-3. اختر الصيغة والنسبة المستهدفة وطريقة حماية كلمة المرور من لوحة الإعدادات.
+3. اختر الصيغة والهدف (نسبة `%` أو حجم بالبايت) وطريقة حماية كلمة المرور من لوحة الإعدادات.
 4. اختر في الأسفل اسم ملف إخراج غير موجود بعد.
 5. اضغط زر تقدير الحجم لمراجعة الحجم الأصلي وحجم الناتج والنسبة الفعلية.
 6. اضغط زر الإنشاء، ثم افتح مجلد الإخراج واستخرج الأرشيف ببرنامجك المعتاد.
@@ -151,17 +151,21 @@
 
 ## 📝 التحديثات
 
-### 0.1.2
+### 0.1.4
 
-- إضافة BZip2 (نحو 522300%) وXZ متعدد التدفقات (نحو 11200%) وGZIP متعدد الأعضاء (نحو 31000%) وBloatli Brotli (نحو 96156%).
-- عند التشغيل يُكتشف لغة النظام، وعند عدم المعرفة تُستخدم الإنجليزية، مع أولوية التفضيل المحفوظ.
-- صيغ جديدة `bz2` / `tar.bz2` / `br` / `tar.br`؛ ضمن مدى القالب القديم يطابق الناتج 0.1.1 بايتًا ببايت.
+- **إضافات**: كتل DEFLATE عادية بعرض مختلط مع تخطيط وترميز كتل fat بطول 15 بت (Issue #20)؛ إثبات رياضي لحدود نسبة الضغط مع سكربت تحقق (شكرًا لـ @0jiyejia0)؛ مرجع سريع لميزانيات التدفق الثنائي والحاوية مع اختبار اتساق الثوابت (شكرًا لـ @siquxhe)؛ ملف README بالصينية التقليدية (شكرًا لـ @0w0d).
+- **تحسينات**: تشغيل CI على ثلاث منصات الآن للتوافق مع مفككات مستقلة، والتعريب بثماني لغات، واختبارات الانحدار، والتحقق المتقاطع مع Google Brotli (شكرًا لـ @siquxhe)؛ إضافة اختبارات انحدار لتوافق مدخلات ZIP / OPC (شكرًا لـ @takomitkm)؛ إضافة شكر للمشروع اللاحق `Evihcra-web` (@xinaovo).
+- **إصلاحات**: كان `README_ZH_TW.md` متتبعًا لكنه غير مسجل في بيان التوزيع، مما يجعل `tools/distribution.py` يبلغ عن `.gitignore drift`.
+
+السجل الكامل في [CHANGELOG.md](CHANGELOG.md).
 
 
 ## 🌈 المجتمع
 
 - [Linux.Do](https://linux.do) — هذا المشروع يقدّر مجتمع LinuxDo!
 - شكرًا لـ [@mitian233](https://github.com/mitian233) على واجهة macOS الأصلية. يُتابَع نموذج Linux GUI / AppImage من [@xinaovo](https://github.com/xinaovo) بشكل منفصل في [Issue #2](https://github.com/Henglie/Evihcra/issues/2).
+- مشروع لاحق وشكر: شكرًا لـ [@MCDFsteve](https://github.com/MCDFsteve) على النسخة المستقلة بواجهة أصلية [evihcra-bern](https://github.com/MCDFsteve/evihcra-bern) (مبنية بإطار واجهات Rust الأصلية التصريحية [Bern](https://github.com/AimesSoft/Bern) وتعيد استخدام نواة C/C++17 عبر FFI على macOS وWindows وLinux وAndroid وiOS؛ راجع [Issue #15](https://github.com/Henglie/Evihcra/issues/15)).
+- مشروع لاحق وشكر: شكرًا لـ [@xinaovo](https://github.com/xinaovo) على نسخة الويب [Evihcra-web](https://github.com/xinaovo/Evihcra-web) (النواة مُصرَّفة إلى WASM وتعمل محليًا داخل المتصفح دون رفع الملفات، بحد إخراج 4 غيبي بايت لكل تشغيل؛ راجع [Issue #31](https://github.com/Henglie/Evihcra/issues/31)).
 
 ## ⭐ تطور النجوم
 
@@ -169,7 +173,7 @@
 
 ## 📚 الوثائق والترخيص
 
-- [مقال التعريف بالصينية](介绍文章.md) · [دليل التطوير بالصينية](CONTRIBUTING.md)
+- [مقال التعريف بالصينية](介绍文章.md) · [دليل التطوير بالصينية](CONTRIBUTING.md) · [البرهان الرياضي للحدود بالإنجليزية](docs/BOUNDS_PROOF_EN.md)
 - المستودع العام: https://github.com/Henglie/Evihcra
 - المؤلف: 恒烈 / Henglie / EternalBlaze.
 - الترخيص [Apache License 2.0](LICENSE)؛ المكونات المدمجة موضحة في [NOTICE](NOTICE).

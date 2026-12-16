@@ -37,6 +37,9 @@ mod sys {
         pub bloatli_quality: i32,
         pub mtime_mode: *const c_char,
         pub custom_mtime: *const c_char,
+        pub has_target_size: bool,
+        pub target_size: u64,
+        pub size_tolerance: i64,
     }
 
     #[repr(C)]
@@ -78,6 +81,7 @@ mod sys {
         pub uses_zip64: bool,
         pub repacked_document: bool,
         pub archive_mtime_unix: i64,
+        pub size_error: i64,
         pub members: *mut EvihcraMember,
         pub member_count: usize,
         pub streams: *mut EvihcraEncodingPlan,
@@ -92,6 +96,14 @@ mod sys {
         pub error_detail: *mut c_char,
         pub input_bytes: u64,
         pub output_bytes: u64,
+    }
+
+    #[repr(C)]
+    pub struct EvihcraParseSizeResult {
+        pub ok: bool,
+        pub error_key: *mut c_char,
+        pub error_detail: *mut c_char,
+        pub bytes: u64,
     }
 
     extern "C" {
@@ -128,6 +140,11 @@ mod sys {
         ) -> EvihcraDecodeResult;
 
         pub fn evihcra_decode_result_free(result: *mut EvihcraDecodeResult);
+        pub fn evihcra_parse_byte_size(
+            text: *const c_char,
+            allow_zero: bool,
+        ) -> EvihcraParseSizeResult;
+        pub fn evihcra_parse_size_result_free(result: *mut EvihcraParseSizeResult);
 
         pub fn evihcra_string_free(s: *mut c_char);
         pub fn evihcra_text(key: *const c_char, language: *const c_char) -> *mut c_char;
@@ -275,6 +292,10 @@ pub struct Options {
     pub bloatli_quality: i32,
     pub mtime_mode: String,
     pub custom_mtime: String,
+    /// Optional target output archive size in bytes (overrides `target`).
+    pub target_size: Option<u64>,
+    /// Allowed byte error when `target_size` is set (`-1` selects the nearest representable size).
+    pub size_tolerance: i64,
 }
 
 impl Default for Options {
@@ -296,6 +317,8 @@ impl Default for Options {
             bloatli_quality: 11,
             mtime_mode: "source".to_string(),
             custom_mtime: String::new(),
+            target_size: None,
+            size_tolerance: -1,
         }
     }
 }
@@ -373,6 +396,8 @@ pub struct Plan {
     pub uses_zip64: bool,
     pub repacked_document: bool,
     pub archive_mtime_unix: i64,
+    /// Signed `archive_size - target_size` in bytes when `Options::target_size` was set.
+    pub size_error: i64,
     /// Canonical JSON representation produced by `evihcra::plan_json`.
     pub plan_json: String,
 }
@@ -482,6 +507,16 @@ impl Drop for DecodeResultGuard {
     }
 }
 
+struct ParseSizeResultGuard(sys::EvihcraParseSizeResult);
+
+impl Drop for ParseSizeResultGuard {
+    fn drop(&mut self) {
+        unsafe {
+            sys::evihcra_parse_size_result_free(&mut self.0);
+        }
+    }
+}
+
 fn run_archive_op(
     options: &Options,
     write: bool,
@@ -526,6 +561,9 @@ fn run_archive_op(
         bloatli_quality: options.bloatli_quality,
         mtime_mode: mtime_mode.as_ptr(),
         custom_mtime: custom_mtime.as_ptr(),
+        has_target_size: options.target_size.is_some(),
+        target_size: options.target_size.unwrap_or(0),
+        size_tolerance: options.size_tolerance,
     };
 
     let cancel_ptr = cancel.map_or(ptr::null_mut(), CancelToken::as_ptr);
@@ -612,6 +650,7 @@ fn run_archive_op(
         uses_zip64: r.uses_zip64,
         repacked_document: r.repacked_document,
         archive_mtime_unix: r.archive_mtime_unix,
+        size_error: r.size_error,
         plan_json,
     })
 }
@@ -689,6 +728,27 @@ pub fn decode_bloatli(
         input_bytes: r.input_bytes,
         output_bytes: r.output_bytes,
     })
+}
+
+/// Parses an unsigned byte count with optional `B`, SI (`KB..TB`), or IEC (`K/KiB..T/TiB`) suffix.
+pub fn parse_byte_size(text: &str, allow_zero: bool) -> Result<u64, CoreError> {
+    let text_c = str_to_cstring(text, "size")?;
+    let raw = unsafe { sys::evihcra_parse_byte_size(text_c.as_ptr(), allow_zero) };
+    let guard = ParseSizeResultGuard(raw);
+    let r = &guard.0;
+    if !r.ok {
+        let key = unsafe { copy_cstr(r.error_key) };
+        let detail = unsafe { copy_cstr(r.error_detail) };
+        return Err(CoreError::new(
+            if key.is_empty() {
+                "number".to_string()
+            } else {
+                key
+            },
+            detail,
+        ));
+    }
+    Ok(r.bytes)
 }
 
 /// Looks up a localized Evihcra UI/error string by key and language code (default `"zh"`).

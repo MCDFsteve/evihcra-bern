@@ -201,6 +201,51 @@ pub mod evihcra {
         Fixed,
     }
 
+    /// Target unit selector matching upstream GUIs (`%` for expansion ratio, or byte units).
+    #[value]
+    pub enum TargetUnit {
+        #[label(tr! {
+            "zh-Hans" => "%", "en" => "%", "ja" => "%", "ko" => "%",
+            "fr" => "%", "ru" => "%", "tr" => "%"
+        })]
+        Percent,
+        #[label(tr! {
+            "zh-Hans" => "B", "en" => "B", "ja" => "B", "ko" => "B",
+            "fr" => "B", "ru" => "B", "tr" => "B"
+        })]
+        Byte,
+        #[label(tr! {
+            "zh-Hans" => "KiB", "en" => "KiB", "ja" => "KiB", "ko" => "KiB",
+            "fr" => "KiB", "ru" => "KiB", "tr" => "KiB"
+        })]
+        KiB,
+        #[label(tr! {
+            "zh-Hans" => "MiB", "en" => "MiB", "ja" => "MiB", "ko" => "MiB",
+            "fr" => "MiB", "ru" => "MiB", "tr" => "MiB"
+        })]
+        MiB,
+        #[label(tr! {
+            "zh-Hans" => "GiB", "en" => "GiB", "ja" => "GiB", "ko" => "GiB",
+            "fr" => "GiB", "ru" => "GiB", "tr" => "GiB"
+        })]
+        GiB,
+        #[label(tr! {
+            "zh-Hans" => "KB", "en" => "KB", "ja" => "KB", "ko" => "KB",
+            "fr" => "KB", "ru" => "KB", "tr" => "KB"
+        })]
+        KB,
+        #[label(tr! {
+            "zh-Hans" => "MB", "en" => "MB", "ja" => "MB", "ko" => "MB",
+            "fr" => "MB", "ru" => "MB", "tr" => "MB"
+        })]
+        MB,
+        #[label(tr! {
+            "zh-Hans" => "GB", "en" => "GB", "ja" => "GB", "ko" => "GB",
+            "fr" => "GB", "ru" => "GB", "tr" => "GB"
+        })]
+        GB,
+    }
+
     /// One file or folder queued for archive creation.
     #[value]
     pub struct InputEntry {
@@ -255,9 +300,13 @@ pub mod evihcra {
         pub encryption: EncryptionMode,
         /// Parsed target expansion percentage (default `300.0`).
         pub target_percent: f64,
-        /// Raw editable target percentage text shown in the text field.
+        /// Raw editable target value text shown in the text field (ratio or byte-size magnitude).
         #[content]
         pub target_text: String,
+        /// Selected target unit (`%` for ratio mode, or a byte unit for target-size mode).
+        pub target_unit: TargetUnit,
+        /// Whether target byte-size mode is active (`target_unit != TargetUnit::Percent`).
+        pub using_target_size: bool,
         /// Whether maximize mode is active for the current format family.
         pub maximize: bool,
         /// Bloatli expansion level (`0..=11`, default `11`).
@@ -308,6 +357,11 @@ pub mod evihcra {
         /// Formatted actual expansion ratio (`300.000%`, `—`, or `N/A`).
         #[content]
         pub result_ratio: String,
+        /// Whether a signed byte difference from target size is available for the active result.
+        pub has_size_difference: bool,
+        /// Formatted signed byte difference from target size (e.g. `+128 B`, `-64 B`).
+        #[content]
+        pub result_size_difference: String,
         /// Most recently written archive output path.
         #[content]
         pub last_output_path: String,
@@ -423,6 +477,10 @@ pub mod evihcra {
         /// Update target expansion text from an editable input field.
         #[idempotent]
         fn set_target_text(&mut self, text: String) -> Result<(), CommandError>;
+
+        /// Switch the target unit (`%` or byte unit), preserving ratio and size text independently.
+        #[idempotent]
+        fn set_target_unit(&mut self, unit: TargetUnit) -> Result<(), CommandError>;
 
         /// Toggle maximize mode for the current format family.
         #[idempotent]

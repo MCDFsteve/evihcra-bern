@@ -21,7 +21,7 @@
 </p>
 
 > [!NOTE]
-> 本项目是 [Henglie/Evihcra](https://github.com/Henglie/Evihcra) 的第三方跨平台原生 UI 移植版，基于 [AimesSoft/Bern](https://github.com/AimesSoft/Bern) 构建，**零改动**复用上游 C/C++17 核心归档与加密引擎（`0.1.2`）。
+> 本项目是 [Henglie/Evihcra](https://github.com/Henglie/Evihcra) 的第三方跨平台原生 UI 移植版，基于 [AimesSoft/Bern](https://github.com/AimesSoft/Bern) 构建，**零改动**复用上游 C/C++17 核心归档与加密引擎（`0.1.4`）。
 
 ---
 
@@ -158,9 +158,10 @@
 
 ### 引擎与交互特性
 
-- **两种生成模式**：
+- **三种生成模式**：
   - **目标比例**：输入目标百分比（如 `300%`），可先预估产物大小与实际可达比例，再执行创建。
-  - **最大化**：在当前所选格式的合法编码模板内尽量放大体积。
+  - **目标体积**：切换单位至 `B`、`KiB`–`GiB` 或 `KB`–`GB`，按目标字节大小规划并生成归档（结果区同时显示与目标的字节差值，且在 `%` 与字节单位间独立保留输入）。
+  - **最大化**：在当前所选格式的合法编码模板内尽量放大体积（含 DEFLATE 15-bit fat block 混合宽度规划与 Bloatli 11 级上限优化）。
 - **加密保护**：支持 ZIP AES-256、ZipCrypto 与 7z AES-256；密码仅用于当次流式加密，不落盘保存。
 - **自定义 mtime**：支持为归档条目指定统一修改时间（mtime），便于可复现构建与样本测试。
 - **实时流式进度与取消**：流式读写与加密，默认不设人为体积上限；任务过程中实时回报进度，随时可安全取消并清理临时文件。
@@ -204,7 +205,7 @@ evihcra-bern/
 ├── Bern.toml                 # Bern 工程清单（元数据、图标、.br 关联、多语言、五端目标）
 ├── Cargo.toml                # Workspace 配置
 ├── crates/
-│   ├── evihcra-ffi/          # 上游 C/C++17 核心（vendor/Evihcra 0.1.2）与安全 FFI 桥接
+│   ├── evihcra-ffi/          # 上游 C/C++17 核心（vendor/Evihcra 0.1.4）与安全 FFI 桥接
 │   ├── evihcra-protocol/     # #[bern::protocol] 跨端共享状态、命令与多语言值类型定义
 │   ├── evihcra-core/         # EvihcraEngine 业务引擎（预估、流式生成、Bloatli 解压、取消控制）
 │   └── evihcra-ui/           # Bern 声明式 UI（桌面双栏、移动单栏与弹窗/Sheet）

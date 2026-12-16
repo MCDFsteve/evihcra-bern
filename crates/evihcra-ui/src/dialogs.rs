@@ -62,13 +62,13 @@ pub fn settings_window(app: evihcra::Client) -> impl View {
             ) {
                 Text(
                     content: tr! {
-                        "zh-Hans" => "比例 = 产物字节 ÷ 原始字节 × 100%。每个编码块均包含真实数据，实际可达体积受格式约束，预估功能显示精确结果。",
-                        "en" => "Ratio = archive bytes / original bytes × 100%. Every block carries real data; preview shows the exact attainable result for the chosen format.",
-                        "ja" => "比率 = 出力バイト / 元バイト × 100%。各ブロックは実データを含み、予測で形式ごとの正確な到達サイズを確認できます。",
-                        "ko" => "비율 = 출력 바이트 / 원본 바이트 × 100%. 각 블록에는 실제 데이터가 들어가며 미리 보기에서 형식별 정확한 결과를 확인할 수 있습니다.",
-                        "fr" => "Rapport = octets de sortie / octets d’origine × 100 %. Chaque bloc porte des données réelles ; l’estimation indique le résultat exact atteignable.",
-                        "ru" => "Отношение = байты выхода / исходные байты × 100%. Каждый блок содержит реальные данные; оценка показывает точный достижимый размер.",
-                        "tr" => "Oran = çıktı baytı / özgün bayt × 100. Her blok gerçek veri taşır; hesaplama seçilen biçimde ulaşılabilir tam sonucu gösterir."
+                        "zh-Hans" => "可按目标比例（%）或目标体积（B / KiB–GiB / KB–GB）规划归档。比例 = 产物字节 ÷ 原始字节 × 100%，每个编码块均包含真实数据，预估功能显示精确结果。",
+                        "en" => "Target either an expansion ratio (%) or an archive byte size (B / KiB–GiB / KB–GB). Ratio = archive bytes / original bytes × 100%; every block carries real data and preview shows the exact attainable result.",
+                        "ja" => "目標比率（%）または目標サイズ（B / KiB–GiB / KB–GB）で計画できます。比率 = 出力バイト / 元バイト × 100% で、各ブロックは実データを含みます。",
+                        "ko" => "목표 비율(%) 또는 목표 크기(B / KiB–GiB / KB–GB)로 계획할 수 있습니다. 비율 = 출력 바이트 / 원본 바이트 × 100%이며 각 블록에는 실제 데이터가 포함됩니다.",
+                        "fr" => "Définissez un rapport cible (%) ou une taille cible (B / KiB–GiB / KB–GB). Rapport = octets de sortie / octets d’origine × 100 % ; chaque bloc porte des données réelles.",
+                        "ru" => "Можно задать целевое отношение (%) или размер архива (B / KiB–GiB / KB–GB). Отношение = байты выхода / исходные байты × 100%; каждый блок содержит реальные данные.",
+                        "tr" => "Hedef oran (%) veya hedef arşiv boyutu (B / KiB–GiB / KB–GB) seçilebilir. Oran = çıktı baytı / özgün bayt × 100; her blok gerçek veri taşır."
                     },
                     style: footnote
                 )

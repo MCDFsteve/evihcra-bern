@@ -21,7 +21,7 @@
 </p>
 
 > [!NOTE]
-> This project is an independent third-party cross-platform native UI port of [Henglie/Evihcra](https://github.com/Henglie/Evihcra), built with [AimesSoft/Bern](https://github.com/AimesSoft/Bern). It reuses the upstream C/C++17 archive and cryptography engine (`0.1.2`) with **zero modifications**.
+> This project is an independent third-party cross-platform native UI port of [Henglie/Evihcra](https://github.com/Henglie/Evihcra), built with [AimesSoft/Bern](https://github.com/AimesSoft/Bern). It reuses the upstream C/C++17 archive and cryptography engine (`0.1.4`) with **zero modifications**.
 
 ---
 
@@ -158,9 +158,10 @@ All size expansion is achieved through valid encoding tables, block boundaries, 
 
 ### Engine & UI Highlights
 
-- **Two Creation Modes**:
+- **Three Creation Modes**:
   - **Target Ratio**: Enter a desired percentage (e.g., `300%`), estimate the output size and achievable ratio beforehand, then build the archive.
-  - **Maximize**: Push the active codec template to its maximum valid expansion ratio.
+  - **Target Size**: Switch the target unit to `B`, `KiB`–`GiB`, or `KB`–`GB` to plan and build archives to a target byte size (with signed byte-difference reporting and independent ratio/size text persistence).
+  - **Maximize**: Push the active codec template to its maximum valid expansion ratio (including DEFLATE mixed-width 15-bit fat blocks and improved Bloatli level-11 bounds).
 - **Encryption**: ZIP AES-256, ZipCrypto (ASCII passwords), and 7z AES-256 (Unicode passwords). Passwords are used only in memory and never persisted.
 - **Custom mtime**: Optionally override entry modification timestamps (`mtime`) for deterministic builds or archive testing.
 - **Streaming Progress & Cancellation**: Streams data without artificial size caps, reports live byte and percentage progress, and cleans up partial temporary files safely when canceled.
@@ -205,7 +206,7 @@ evihcra-bern/
 ├── Bern.toml                 # Bern manifest (metadata, icons, .br association, i18n, targets)
 ├── Cargo.toml                # Rust workspace configuration
 ├── crates/
-│   ├── evihcra-ffi/          # Unmodified upstream C/C++17 core (vendor/Evihcra 0.1.2) & safe FFI bridge
+│   ├── evihcra-ffi/          # Unmodified upstream C/C++17 core (vendor/Evihcra 0.1.4) & safe FFI bridge
 │   ├── evihcra-protocol/     # #[bern::protocol] shared state, commands, and localized value types
 │   ├── evihcra-core/         # EvihcraEngine (planning, streaming creation, Bloatli decode, cancel)
 │   └── evihcra-ui/           # Declarative Bern UI (desktop two-pane, mobile single-column, dialogs)

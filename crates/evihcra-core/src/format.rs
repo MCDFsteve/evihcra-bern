@@ -1,7 +1,8 @@
 //! Format capability helpers, suffix replacement, binary size formatting,
 //! and localized ratio hint generation matching upstream Evihcra conventions.
 
-use evihcra_protocol::evihcra::{ArchiveCodec, ArchiveFormat, EncryptionMode, MtimeMode};
+use evihcra_ffi::CoreError;
+use evihcra_protocol::evihcra::{ArchiveCodec, ArchiveFormat, EncryptionMode, MtimeMode, TargetUnit};
 use std::path::{Path, PathBuf};
 
 /// Known archive extensions ordered longest-first for case-insensitive stripping.
@@ -117,6 +118,25 @@ pub fn mtime_core_name(mode: &MtimeMode) -> &'static str {
         MtimeMode::Now => "now",
         MtimeMode::Custom => "custom",
         MtimeMode::Fixed => "fixed",
+    }
+}
+
+/// Whether the selected target unit specifies an absolute archive byte size.
+pub fn is_size_unit(unit: &TargetUnit) -> bool {
+    !matches!(unit, TargetUnit::Percent)
+}
+
+/// Unit suffix string understood by `evihcra::parse_byte_size` (or `"%"`).
+pub fn target_unit_suffix(unit: &TargetUnit) -> &'static str {
+    match unit {
+        TargetUnit::Percent => "%",
+        TargetUnit::Byte => "B",
+        TargetUnit::KiB => "KiB",
+        TargetUnit::MiB => "MiB",
+        TargetUnit::GiB => "GiB",
+        TargetUnit::KB => "KB",
+        TargetUnit::MB => "MB",
+        TargetUnit::GB => "GB",
     }
 }
 
@@ -248,6 +268,15 @@ pub fn format_delta_pp(delta: f64) -> String {
     format!("{delta:+.3} pp")
 }
 
+/// Format target byte-size difference with explicit sign (e.g. `+128 B`, `-64 B`, `+0 B`).
+pub fn format_signed_bytes(delta: i64) -> String {
+    if delta >= 0 {
+        format!("+{delta} B")
+    } else {
+        format!("{delta} B")
+    }
+}
+
 /// Format a floating-point number cleanly without trailing fractional zeros.
 pub fn format_compact_number(value: f64) -> String {
     if !value.is_finite() {
@@ -272,12 +301,35 @@ pub fn parse_target_percent(text: &str) -> Option<f64> {
     (value.is_finite() && value > 0.0).then_some(value)
 }
 
-/// Build the localized ratio explanation hint (e.g. `300% = 原始体积的 3 倍`).
+/// Parse user-entered target byte-size magnitude with the selected [`TargetUnit`].
+pub fn parse_target_size_input(text: &str, unit: &TargetUnit) -> Result<u64, CoreError> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err(CoreError::new("number", "empty target size"));
+    }
+    let normalized = if !trimmed.contains('.') && trimmed.matches(',').count() == 1 {
+        trimmed.replace(',', ".")
+    } else {
+        trimmed.to_string()
+    };
+    let combined = format!("{normalized} {}", target_unit_suffix(unit));
+    evihcra_ffi::parse_byte_size(&combined, false)
+}
+
+/// Build the localized ratio/size explanation hint.
 /// Returns an empty string while maximize mode is active so the UI does not
-/// show a contradictory fixed-ratio hint alongside a disabled ratio field.
-pub fn format_multiplier_hint(target_text: &str, maximize: bool, lang: &str) -> String {
+/// show a contradictory fixed-target hint alongside a disabled target field.
+pub fn format_multiplier_hint(
+    target_text: &str,
+    using_size: bool,
+    maximize: bool,
+    lang: &str,
+) -> String {
     if maximize {
         return String::new();
+    }
+    if using_size {
+        return evihcra_ffi::text("size_brief", lang);
     }
     let Some(percent) = parse_target_percent(target_text) else {
         return evihcra_ffi::text("ratio_brief", lang);

@@ -419,36 +419,59 @@ pub fn desktop_main(
                                             }
                                         }
 
-                                        // Ratio (%) + Maximize checkbox on the same row
+                                        // Target value + unit selector (`%` or byte units), with Maximize below
                                         Row(gap: 8, align: center) {
                                             Column(width: 78) {
                                                 Text(
                                                     content: tr! {
-                                                        "zh-Hans" => "比例 (%)",
-                                                        "en" => "Ratio (%)",
-                                                        "ja" => "比率 (%)",
-                                                        "ko" => "비율 (%)",
-                                                        "fr" => "Rapport (%)",
-                                                        "ru" => "Размер (%)",
-                                                        "tr" => "Oran (%)"
+                                                        "zh-Hans" => "目标",
+                                                        "en" => "Target",
+                                                        "ja" => "目標",
+                                                        "ko" => "목표",
+                                                        "fr" => "Cible",
+                                                        "ru" => "Цель",
+                                                        "tr" => "Hedef"
                                                     }
                                                 )
                                             }
-                                            Stack(enabled: app.can_edit_target && !app.busy, width: 88) {
+                                            Stack(enabled: app.can_edit_target && !app.busy) {
                                                 TextInput(
                                                     id: target_ratio,
                                                     label: tr! {
-                                                        "zh-Hans" => "比例 (%)",
-                                                        "en" => "Ratio (%)",
-                                                        "ja" => "比率 (%)",
-                                                        "ko" => "비율 (%)",
-                                                        "fr" => "Rapport (%)",
-                                                        "ru" => "Размер (%)",
-                                                        "tr" => "Oran (%)"
+                                                        "zh-Hans" => "目标",
+                                                        "en" => "Target",
+                                                        "ja" => "目標",
+                                                        "ko" => "목표",
+                                                        "fr" => "Cible",
+                                                        "ru" => "Цель",
+                                                        "tr" => "Hedef"
                                                     },
                                                     label_hidden: true,
                                                     current: app.target_text
                                                 ) => app.set_target_text(app.target_text)
+                                            }
+                                            Stack(enabled: app.can_edit_target && !app.busy, width: 78) {
+                                                Picker(
+                                                    id: target_unit,
+                                                    label: tr! {
+                                                        "zh-Hans" => "目标单位",
+                                                        "en" => "Target unit",
+                                                        "ja" => "目標の単位",
+                                                        "ko" => "목표 단위",
+                                                        "fr" => "Unité cible",
+                                                        "ru" => "Единица цели",
+                                                        "tr" => "Hedef birimi"
+                                                    },
+                                                    label_hidden: true,
+                                                    selected: app.target_unit,
+                                                    style: menu
+                                                ) => app.set_target_unit(app.target_unit)
+                                            }
+                                        }
+
+                                        Row(gap: 8, align: center) {
+                                            Column(width: 78) {
+                                                Spacer
                                             }
                                             Switch(
                                                 id: maximize,
@@ -810,6 +833,23 @@ pub fn desktop_main(
                                     )
                                     Spacer
                                     Text(content: app.result_ratio)
+                                }
+                                if app.has_size_difference {
+                                    Row(align: center) {
+                                        Text(
+                                            content: tr! {
+                                                "zh-Hans" => "与目标相差",
+                                                "en" => "Difference from target",
+                                                "ja" => "目標との差",
+                                                "ko" => "목표와의 차이",
+                                                "fr" => "Écart à la cible",
+                                                "ru" => "Отклонение от цели",
+                                                "tr" => "Hedeften fark"
+                                            }
+                                        )
+                                        Spacer
+                                        Text(content: app.result_size_difference)
+                                    }
                                 }
                                 }
                             }

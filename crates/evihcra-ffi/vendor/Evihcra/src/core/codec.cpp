@@ -128,15 +128,21 @@ std::uint64_t mixed_size(std::uint64_t n, unsigned width, std::uint64_t blocks, 
                          std::uint64_t fat = 0) {
     if (!lower && !fat)
         return encoded_size(n, width, blocks, book_for(width).overhead);
-    auto low_bytes = lower ? mul64(n / blocks, lower) + std::min(n % blocks, lower) : 0;
+    const auto q = n / blocks, r = n % blocks;
+    const auto low_bytes = lower ? add64(mul64(q, lower), std::min(r, lower)) : 0;
+    const auto fat_from = blocks - fat;
+    const auto fat_bytes = fat ? add64(mul64(q, fat), r > fat_from ? r - fat_from : 0) : 0;
     std::uint64_t bytes = 0, bits = 0;
     auto add_bits = [&](std::uint64_t count, unsigned size) {
         bytes = add64(bytes, mul64(count / 8, size));
         bits += (count % 8) * size;
     };
-    add_bits(n - low_bytes, width);
+    add_bits(n - low_bytes - fat_bytes, width);
     add_bits(blocks - lower - fat, book_for(width).overhead);
-    add_bits(fat, fat_book().overhead);
+    if (fat) {
+        add_bits(fat_bytes, 15);
+        add_bits(fat, fat_book().overhead);
+    }
     if (lower) {
         add_bits(low_bytes, width - 1);
         add_bits(lower, book_for(width - 1).overhead);
@@ -223,9 +229,23 @@ EncodingPlan plan_deflate(std::uint64_t n, double desired, std::uint64_t cap, bo
     // Past the lean books' reach, trade blocks (-1387 bits each) for fat headers
     // (+914 each) over a window of block counts, e.g. (-2, +3) is -32 bits, then
     // trim with width-14 leading blocks (about 5 bits each) to land close.
+    // When width-15 still leaves a nonzero error, also mix 15-bit fat blocks
+    // with narrower base widths (9..14), replacing the incumbent only on a
+    // strictly smaller error.
     if (wide && !pure && n && found) {
-        try {
-            if (desired > static_cast<long double>(mixed_size(n, 15, maxk, 0))) {
+        auto try_mixed = [&](unsigned w, std::uint64_t k, std::uint64_t low,
+                             std::uint64_t f) -> std::optional<std::uint64_t> {
+            try {
+                return mixed_size(n, w, k, low, f);
+            } catch (const Error &error) {
+                if (error.key == "size_overflow")
+                    return std::nullopt;
+                throw;
+            }
+        };
+        if (auto lean_max = try_mixed(15, maxk, 0, 0);
+            lean_max && desired > static_cast<long double>(*lean_max)) {
+            try {
                 auto step = fat_book().overhead - book_for(15).overhead;
                 for (std::uint64_t t = 0; t <= 32 && t < maxk; ++t) {
                     auto k = maxk - t;
@@ -252,10 +272,63 @@ EncodingPlan plan_deflate(std::uint64_t n, double desired, std::uint64_t cap, bo
                         }
                     }
                 }
+            } catch (const Error &error) {
+                if (error.key != "size_overflow")
+                    throw;
             }
-        } catch (const Error &error) {
-            if (error.key != "size_overflow")
-                throw;
+            const auto incumbent_error = std::get<0>(score);
+            if (incumbent_error > 0) {
+                for (unsigned width = 9; width <= 14; ++width) {
+                    for (std::uint64_t t = 0; t <= 32 && t < maxk; ++t) {
+                        auto k = maxk - t;
+                        if (k < 2)
+                            continue;
+                        const auto max_fat = k - 1;
+                        std::uint64_t lo_f = 1, hi_f = max_fat;
+                        while (lo_f < hi_f) {
+                            auto mid = lo_f + (hi_f - lo_f) / 2;
+                            auto sz = try_mixed(width, k, 0, mid);
+                            if (sz && static_cast<long double>(*sz) < desired)
+                                lo_f = mid + 1;
+                            else
+                                hi_f = mid;
+                        }
+                        std::array<std::uint64_t, 4> fat_choices{
+                            lo_f > 1 ? lo_f - 1 : 1, lo_f,
+                            lo_f < max_fat ? lo_f + 1 : max_fat,
+                            max_fat - lo_f >= 2 ? lo_f + 2 : max_fat};
+                        std::uint64_t prev_f = 0;
+                        for (auto f : fat_choices) {
+                            if (f == prev_f)
+                                continue;
+                            prev_f = f;
+                            std::uint64_t a = 0, b = width == 9 ? 0 : k - f - 1;
+                            while (a < b) {
+                                auto mid = a + (b - a) / 2;
+                                auto sz = try_mixed(width, k, mid, f);
+                                if (!sz || static_cast<long double>(*sz) > desired)
+                                    a = mid + 1;
+                                else
+                                    b = mid;
+                            }
+                            for (auto low : {a, a ? a - 1 : 0}) {
+                                auto sz = try_mixed(width, k, low, f);
+                                if (!sz)
+                                    continue;
+                                auto err = std::abs(static_cast<long double>(*sz) - desired);
+                                if (err >= incumbent_error)
+                                    continue;
+                                auto candidate =
+                                    std::make_tuple(err, k, -static_cast<int>(width));
+                                if (candidate < score) {
+                                    score = candidate;
+                                    best = {width, k, *sz, low, f};
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     if (!found)
@@ -767,7 +840,7 @@ void encode_deflate_blocks(Reader &reader, std::uint64_t n, const EncodingPlan &
         plan.blocks > std::max<std::uint64_t>(1, n))
         throw Error("internal");
     if (plan.lower_blocks > plan.blocks || (plan.lower_blocks && plan.width == 9) ||
-        plan.fat_blocks > plan.blocks - plan.lower_blocks || (plan.fat_blocks && plan.width != 15))
+        plan.fat_blocks > plan.blocks - plan.lower_blocks)
         throw Error("internal");
     BitWriter writer(output);
     auto q = n / plan.blocks, r = n % plan.blocks;
@@ -992,7 +1065,7 @@ EncodingPlan plan_bzip2(std::uint64_t n, double desired, std::uint64_t cap, bool
             std::uint64_t bytes = 0;
             try {
                 bytes = bzip2_size(n, width, mid);
-                ok = true;
+                ok = bytes <= static_cast<std::uint64_t>(INT64_MAX);
             } catch (const Error &e) {
                 if (e.key != "size_overflow")
                     throw;
@@ -1011,6 +1084,8 @@ EncodingPlan plan_bzip2(std::uint64_t n, double desired, std::uint64_t cap, bool
                     continue;
                 throw;
             }
+            if (bytes > static_cast<std::uint64_t>(INT64_MAX))
+                continue;
             auto err = std::abs(static_cast<long double>(bytes) - static_cast<long double>(desired));
             if (!found || err < best_error) {
                 found = true;

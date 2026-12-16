@@ -1,25 +1,25 @@
-<p align="center"><a href="README.md">简体中文</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <b>Français</b> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <a href="README_TR.md">Türkçe</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README_ZH_TW.md">繁體中文</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <b>Français</b> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <a href="README_TR.md">Türkçe</a></p>
 
 <p align="center"><img src="docs/images/icon.png" width="112" height="112" alt="Icône d’Evihcra" /></p>
 
-<h1 align="center">不压缩包 · Evihcra</h1>
+<h1 align="center">不压缩包 · Evihcra</h1> 
 
 <p align="center"><b>Des fichiers plus gros, toujours extractibles normalement.</b><br/>Formats d’archive standard, sans remplissage inutile. Traitement local, interface Windows native et ligne de commande.</p>
 
 ## 📥 Téléchargement
 
-- [GitHub Releases · v0.1.2](https://github.com/Henglie/Evihcra/releases/tag/v0.1.2)
+- [GitHub Releases · v0.1.4](https://github.com/Henglie/Evihcra/releases/tag/v0.1.4)
 - Windows x64 / x86 / ARM64, CLI Linux x64, macOS Universal et paquet de test Android. Evihcra encode lui-même les paquets complets : environ **10 MiB** pour les cinq premiers. L’APK Android à trois ABI dépasse déjà 10 MiB ; son paquet complet fait donc environ **24 MiB**. Fichier `SHA256SUMS.txt` fourni. [État de la compilation macOS](https://github.com/Henglie/Evihcra/actions/workflows/macos.yml).
 - [Baidu Netdisk](https://pan.baidu.com/s/1EH207Hm-uszWzZke2Tq7gg?pwd=0000) · Code d’accès : `0000`
 - [Quark Drive](https://pan.quark.cn/s/886145399d4d)
 
 <p align="center"><img src="docs/images/main-en.png" width="96%" alt="Evihcra crée un ZIP avec un ratio cible de 300 % ; interface anglaise" /></p>
 
-## ✨ Fonctionnalités
+## ✨ Fonctionnalités 
 
 - Créer, à partir de fichiers ou de dossiers, des **archives plus grosses que les données d’origine**, que les logiciels d’extraction habituels peuvent restaurer.
-- Saisir un ratio cible, par exemple `300%`, estimer la taille et le ratio atteignables, puis créer le fichier.
-- Choisir la maximisation pour pousser l’« inefficacité » du modèle d’encodage actuel : DEFLATE avec un bloc par octet, chacun portant l’en-tête dynamique le plus large permis par la RFC 1951, environ **28950%** en flux brut ; XZ avec un Block vérifié par SHA-256 par octet, environ **6200%** ; LZMA2 de 7z avec un bloc codé LZMA par octet, environ **1200%**.
+- Saisir un ratio cible (ex. `300%`) ou une taille cible (ex. `10 MiB`), estimer le résultat atteignable, puis créer le fichier.
+- Choisir la maximisation pour pousser l’« inefficacité » du modèle d’encodage actuel : DEFLATE avec un bloc par octet, chacun portant l’en-tête dynamique le plus large permis par la RFC 1951, environ **28950%** en flux brut (ou **31000%** avec des membres GZIP concaténés) ; XZ avec un Stream indépendant à 4 filtres vérifié par SHA-256 par octet, environ **11200%** ; LZMA2 de 7z avec un bloc codé LZMA par octet, environ **1200%** ; Bloatli niveau 11 jusqu’à **96250%** ; et BZip2 jusqu’à **522300%** avec 6 tables en chaîne domino ([preuve mathématique des bornes, en anglais](docs/BOUNDS_PROOF_EN.md)).
 - Lire, écrire et chiffrer en flux, sans plafond par défaut sur les tailles d’entrée/sortie, le nombre d’entrées ou de blocs. Les grands ZIP utilisent automatiquement ZIP64.
 - Produire des ZIP, 7z, gzip, zlib, XZ et des combinaisons TAR pour les dossiers.
 - Protéger le contenu avec ZIP AES-256, ZipCrypto ou 7z AES-256.
@@ -33,7 +33,7 @@ Pour étudier le surcoût d’encodage, préparer des archives de test, expérim
 
 1. Ouvrir **Evihcra.exe**.
 2. Ajouter des fichiers ou un dossier avec les boutons, ou les déposer dans la fenêtre.
-3. Choisir à droite le format, le ratio cible et la protection par mot de passe.
+3. Choisir à droite le format, la cible (ratio `%` ou taille en octets) et la protection par mot de passe.
 4. Choisir en bas un fichier de sortie qui n’existe pas encore.
 5. Lancer l’estimation pour consulter les tailles d’origine et de sortie ainsi que le ratio réel.
 6. Lancer la création, puis ouvrir le dossier de sortie et extraire avec un logiciel habituel.
@@ -151,17 +151,21 @@ Si cette expérience un peu absurde vous plaît, le bouton de soutien dans la fe
 
 ## 📝 Nouveautés
 
-### 0.1.2
+### 0.1.4
 
-- Ajout de BZip2 (~522300%), XZ multi-flux (~11200%), GZIP multi-membres (~31000%) et Bloatli Brotli (~96156%).
-- Détection de la langue système au démarrage ; repli vers l’anglais si inconnue, préférence enregistrée prioritaire.
-- Nouveaux formats `bz2` / `tar.bz2` / `br` / `tar.br` ; sortie identique octet pour octet à 0.1.1 dans l’ancienne portée.
+- **Ajouts** : blocs DEFLATE ordinaires à largeurs mixtes avec planification et encodage de blocs fat 15 bits (issue nº 20) ; preuve mathématique des bornes de taux de compression et script de vérification (merci à @0jiyejia0) ; aide-mémoire des budgets de flux binaire et de conteneur avec test de cohérence des constantes (merci à @siquxhe) ; README en chinois traditionnel (merci à @0w0d).
+- **Améliorations** : la CI triple plateforme exécute désormais l’interopérabilité avec décodeurs indépendants, la localisation en huit langues, les régressions et la contre-vérification Google Brotli (merci à @siquxhe) ; ajout de régressions de compatibilité d’entrée ZIP / OPC (merci à @takomitkm) ; ajout du projet aval web `Evihcra-web` aux remerciements (@xinaovo).
+- **Corrections** : `README_ZH_TW.md` était suivi mais absent du manifeste de distribution, ce qui faisait échouer `tools/distribution.py` avec `.gitignore drift`.
+
+Historique complet dans [CHANGELOG.md](CHANGELOG.md).
 
 
 ## 🌈 Communauté
 
 - [Linux.Do](https://linux.do) — ce projet apprécie beaucoup la communauté LinuxDo !
 - Merci à [@mitian233](https://github.com/mitian233) pour l’interface macOS native. Le prototype Linux GUI / AppImage de [@xinaovo](https://github.com/xinaovo) fait l’objet d’un suivi séparé dans l’[issue nº 2](https://github.com/Henglie/Evihcra/issues/2).
+- Projet aval et remerciements : merci à [@MCDFsteve](https://github.com/MCDFsteve) pour le portage tiers à interface native [evihcra-bern](https://github.com/MCDFsteve/evihcra-bern) (développé avec le framework Rust d’UI native déclarative [Bern](https://github.com/AimesSoft/Bern), réutilisant le cœur C/C++17 via FFI sur macOS, Windows, Linux, Android et iOS ; voir l’[issue nº 15](https://github.com/Henglie/Evihcra/issues/15)).
+- Projet aval et remerciements : merci à [@xinaovo](https://github.com/xinaovo) pour la version web [Evihcra-web](https://github.com/xinaovo/Evihcra-web) (cœur compilé en WASM et exécuté localement dans le navigateur, sans envoi de fichiers, plafond de sortie de 4 Gio par exécution ; voir l’[issue nº 31](https://github.com/Henglie/Evihcra/issues/31)).
 
 ## ⭐ Évolution des étoiles
 
@@ -169,7 +173,7 @@ Si cette expérience un peu absurde vous plaît, le bouton de soutien dans la fe
 
 ## 📚 Documentation et licence
 
-- [Article de présentation, en chinois](介绍文章.md) · [Guide de développement, en chinois](CONTRIBUTING.md)
+- [Article de présentation, en chinois](介绍文章.md) · [Guide de développement, en chinois](CONTRIBUTING.md) · [Preuve des bornes de ratio, en anglais](docs/BOUNDS_PROOF_EN.md)
 - Dépôt public : https://github.com/Henglie/Evihcra
 - Auteur : 恒烈 / Henglie / EternalBlaze.
 - Sous [Apache License 2.0](LICENSE) ; composants intégrés dans [NOTICE](NOTICE).

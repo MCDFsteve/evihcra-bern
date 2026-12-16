@@ -1,4 +1,4 @@
-<p align="center"><a href="README.md">简体中文</a> · <b>日本語</b> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <a href="README_TR.md">Türkçe</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README_ZH_TW.md">繁體中文</a> · </b>日本語</b> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <a href="README_TR.md">Türkçe</a></p>
 
 <p align="center"><img src="docs/images/icon.png" width="112" height="112" alt="Evihcra のアイコン" /></p>
 
@@ -8,8 +8,8 @@
 
 ## 📥 ダウンロード
 
-- [GitHub Releases · v0.1.2](https://github.com/Henglie/Evihcra/releases/tag/v0.1.2)
-- Windows x64 / x86 / ARM64、Linux x64 CLI、macOS Universal、Android テストパッケージ。完全パッケージは Evihcra 自身でエンコードし、前の 5 パッケージは約 **10 MiB**。3 ABI の Android APK 自体が 10 MiB を超えるため、Android 完全パッケージは約 **24 MiB**。`SHA256SUMS.txt` を添付。[macOS ビルド状況](https://github.com/Henglie/Evihcra/actions/workflows/macos.yml)。
+- [GitHub Releases · v0.1.4](https://github.com/Henglie/Evihcra/releases/tag/v0.1.4)
+- Windows x64 / x86 / ARM64、Linux x64 CLI、macOS Universal、Android テストパッケージ。完全パッケージは Evihcra 自身でエンコードし、前の 5 パッケージは約 **10 MiB**。3 ABI の Android APK 自体が 10 MiB を超えるため、Android 完全パッケージは約 **24 MiB**。`SHA256SUMS.txt` を添付。[macOS ビルド状況](https://github.com/Henglie/Evihcra/actions/workflows/macos.yml)。 
 - [Baidu Netdisk](https://pan.baidu.com/s/1EH207Hm-uszWzZke2Tq7gg?pwd=0000) · 抽出コード：`0000`
 - [Quark Drive](https://pan.quark.cn/s/886145399d4d)
 
@@ -18,8 +18,8 @@
 ## ✨ できること
 
 - ファイルやフォルダーから**元データより大きなアーカイブ**を作成。通常の展開ソフトで元のファイルに戻せます。
-- `300%` などの目標比率を指定し、到達可能なサイズと比率を確認してから作成。
-- 「最大化」で、現在のエンコードテンプレートの「非効率さ」を最大限に活用。DEFLATE は 1 バイトごとに 1 ブロック、各ブロックに RFC 1951 が許す最大幅の動的ヘッダーを使い、生ストリームで約 **28950%**。XZ は 1 バイトごとに SHA-256 チェック付きの Block 1 個で約 **6200%**。7z LZMA2 は 1 バイトごとに LZMA 符号化チャンク 1 個で約 **1200%**。
+- `300%` などの目標比率または `10 MiB` などの目標サイズを指定し、到達可能な結果を確認してから作成。
+- 「最大化」で、現在のエンコードテンプレートの「非効率さ」を最大限に活用。DEFLATE は 1 バイトごとに 1 ブロック、各ブロックに RFC 1951 が許す最大幅の動的ヘッダーを使い、生ストリームで約 **28950%**（GZIP 複数 Member 連結で約 **31000%**）。XZ は 1 バイトごとに SHA-256 チェック付き 4 フィルター独立 Stream で約 **11200%**。7z LZMA2 は 1 バイトごとに LZMA 符号化チャンク 1 個で約 **1200%**。Bloatli レベル 11 は最大 **96250%**、BZip2 は 6 組のドミノ連鎖表で約 **522300%**（[圧縮率上下限の数学的証明（英語）](docs/BOUNDS_PROOF_EN.md)）。
 - 読み書きと暗号化はストリーミング処理。入力・出力サイズ、メンバー数、ブロック数に既定の上限はなく、大きな ZIP は自動的に ZIP64 を使用。
 - ZIP、7z、gzip、zlib、XZ、およびフォルダー用の TAR 組み合わせ形式を作成。
 - ZIP AES-256、ZipCrypto、7z AES-256 によるパスワード保護。
@@ -33,7 +33,7 @@
 
 1. **Evihcra.exe** を開きます。
 2. ファイル／フォルダー追加ボタン、またはウィンドウへのドラッグ＆ドロップで入力を追加。
-3. 右側で形式、目標比率、パスワード保護方式を選択。
+3. 右側で形式、目標（`%` 比率またはバイト単位サイズ）、パスワード保護方式を選択。
 4. 下部で、まだ存在しない出力ファイル名を指定。
 5. サイズ見積もりボタンで元サイズ、出力サイズ、実際の比率を確認。
 6. 作成ボタンを押し、完了したら出力フォルダーを開いて通常のソフトで展開。
@@ -151,17 +151,21 @@ ZIP32 のサイズ、オフセット、項目数の範囲を超えると ZIP64 �
 
 ## 📝 更新内容
 
-### 0.1.2
+### 0.1.4
 
-- BZip2（約 522300%）、XZ マルチストリーム（約 11200%）、GZIP マルチメンバー（約 31000%）、Bloatli Brotli 膨張（約 96156%）を追加。
-- 起動時にシステム言語を検出し、不明な場合は英語にフォールバック。保存済み設定を優先。
-- `bz2` / `tar.bz2` / `br` / `tar.br` を追加。旧テンプレートの到達範囲内では 0.1.1 とバイト単位で同一。
+- **追加**：DEFLATE の混在幅通常ブロックと 15-bit fat block の計画・符号化（Issue #20）。圧縮率上下限の数学証明と検証スクリプト（@0jiyejia0 に感謝）。ビットストリーム／コンテナ予算の早見表と定数整合テスト（@siquxhe に感謝）。繁体字中国語 README（@0w0d に感謝）。
+- **改善**：3 プラットフォーム CI に独立デコーダ相互運用・8 言語ローカライズ・回帰・Google Brotli クロス検証を追加（@siquxhe に感謝）。ZIP / OPC 入力互換性の回帰を追加（@takomitkm に感謝）。Web 版ダウンストリーム `Evihcra-web` の謝辞を追加（@xinaovo）。
+- **修正**：`README_ZH_TW.md` が追跡済みだが配布マニフェスト未登録のため `tools/distribution.py` が `.gitignore drift` を報告していた問題を修正。
+
+完全な履歴は [CHANGELOG.md](CHANGELOG.md) を参照してください。
 
 
 ## 🌈 コミュニティ
 
 - [Linux.Do](https://linux.do) — このプロジェクトは LinuxDo コミュニティを高く評価しています！
 - ネイティブ macOS UI を提供した [@mitian233](https://github.com/mitian233) に感謝。[@xinaovo](https://github.com/xinaovo) の Linux GUI / AppImage 試作は [Issue #2](https://github.com/Henglie/Evihcra/issues/2) で別途進行中です。
+- ダウンストリーム・謝辞：Rust 製宣言的ネイティブ UI フレームワーク [Bern](https://github.com/AimesSoft/Bern) を用い、FFI 経由で本プロジェクトの C/C++17 コアを再利用して macOS / Windows / Linux / Android / iOS の 5 プラットフォームへ移植したサードパーティ版 [evihcra-bern](https://github.com/MCDFsteve/evihcra-bern) を提供してくれた [@MCDFsteve](https://github.com/MCDFsteve) に感謝（[Issue #15](https://github.com/Henglie/Evihcra/issues/15)）。
+- ダウンストリーム・謝辞：コアを WASM にコンパイルしてブラウザ内でローカル実行し、ファイルをアップロードしない Web 版 [Evihcra-web](https://github.com/xinaovo/Evihcra-web)（1 回あたりの出力上限 4 GiB）を提供してくれた [@xinaovo](https://github.com/xinaovo) に感謝（[Issue #31](https://github.com/Henglie/Evihcra/issues/31)）。
 
 ## ⭐ Star の推移
 
@@ -169,7 +173,7 @@ ZIP32 のサイズ、オフセット、項目数の範囲を超えると ZIP64 �
 
 ## 📚 文書とライセンス
 
-- [紹介記事（中国語）](介绍文章.md) · [開発ガイド（中国語）](CONTRIBUTING.md)
+- [紹介記事（中国語）](介绍文章.md) · [開発ガイド（中国語）](CONTRIBUTING.md) · [圧縮率上下限の数学的証明（英語）](docs/BOUNDS_PROOF_EN.md)
 - 公開リポジトリ：https://github.com/Henglie/Evihcra
 - 作者：恒烈 / Henglie / EternalBlaze。
 - [Apache License 2.0](LICENSE)。内蔵コンポーネントは [NOTICE](NOTICE) を参照。

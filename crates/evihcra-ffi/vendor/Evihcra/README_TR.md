@@ -1,4 +1,4 @@
-<p align="center"><a href="README.md">简体中文</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <b>Türkçe</b></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README_ZH_TW.md">繁體中文</a> · <a href="README_JA.md">日本語</a> · <a href="README_KO.md">한국어</a> · <a href="README_EN.md">English</a> · <a href="README_FR.md">Français</a> · <a href="README_RU.md">Русский</a> · <a href="README_AR.md">العربية</a> · <b>Türkçe</b></p>
 
 <p align="center"><img src="docs/images/icon.png" width="112" height="112" alt="Evihcra simgesi" /></p>
 
@@ -7,8 +7,8 @@
 <p align="center"><b>Dosyaları büyütün; yine de normal biçimde çıkarın.</b><br/>Anlamsız dolgu verisi olmadan standart arşiv biçimleri. Yerel işlem, yerel Windows arayüzü ve komut satırı.</p>
 
 ## 📥 İndirme
-
-- [GitHub Releases · v0.1.2](https://github.com/Henglie/Evihcra/releases/tag/v0.1.2)
+ 
+- [GitHub Releases · v0.1.4](https://github.com/Henglie/Evihcra/releases/tag/v0.1.4)
 - Windows x64 / x86 / ARM64, Linux x64 CLI, macOS Universal ve Android test paketi. Tam paketleri Evihcra’nın kendisi kodlar: ilk beşi yaklaşık **10 MiB**. Üç ABI içeren Android APK zaten 10 MiB’ı aştığından tam Android paketi yaklaşık **24 MiB** olur. `SHA256SUMS.txt` eklenir. [macOS derleme durumu](https://github.com/Henglie/Evihcra/actions/workflows/macos.yml).
 - [Baidu Netdisk](https://pan.baidu.com/s/1EH207Hm-uszWzZke2Tq7gg?pwd=0000) · Erişim kodu: `0000`
 - [Quark Drive](https://pan.quark.cn/s/886145399d4d)
@@ -18,8 +18,8 @@
 ## ✨ Neler yapar?
 
 - Dosya ve klasörlerden **özgün verilerden daha büyük arşivler** oluşturur. Sıradan arşiv çıkarma yazılımları özgün dosyaları geri yükleyebilir.
-- `300%` gibi bir hedef oran alır; ulaşılabilir boyutu ve gerçek oranı önce tahmin eder, ardından dosyayı oluşturur.
-- En üst düzeye çıkarma seçeneği, mevcut kodlama şablonunun “verimsizliğini” sonuna kadar kullanır: DEFLATE her bayt için bir blok kullanır ve her blokta RFC 1951’in izin verdiği en geniş dinamik başlığı yazar, ham akış yaklaşık **28950%** olur; XZ her bayt için SHA-256 sağlamalı bir Block kullanır, yaklaşık **6200%**; 7z LZMA2 her bayt için LZMA ile kodlanmış bir parça kullanır, yaklaşık **1200%**.
+- `300%` gibi bir hedef oran ya da `10 MiB` gibi bir hedef boyut alır; ulaşılabilir sonucu tahmin edip ardından dosyayı oluşturur.
+- En üst düzeye çıkarma seçeneği, mevcut kodlama şablonunun “verimsizliğini” sonuna kadar kullanır: DEFLATE her bayt için bir blok kullanır ve her blokta RFC 1951’in izin verdiği en geniş dinamik başlığı yazar, ham akış yaklaşık **28950%** olur (ardışık GZIP üyeleriyle yaklaşık **31000%**); XZ her bayt için 4 filtreli ve SHA-256 sağlamalı bağımsız bir Stream kullanır, yaklaşık **11200%**; 7z LZMA2 her bayt için LZMA ile kodlanmış bir parça kullanır, yaklaşık **1200%**; Bloatli 11. düzeyde **96250%**’e, BZip2 ise 6 domino zinciri tablosuyla **522300%**’e ulaşır ([sınırların matematiksel kanıtı, İngilizce](docs/BOUNDS_PROOF_EN.md)).
 - Akışlı okuma, yazma ve şifreleme. Varsayılan giriş/çıkış boyutu, üye sayısı veya blok sayısı sınırı yoktur; büyük ZIP’lerde ZIP64 otomatik kullanılır.
 - ZIP, 7z, gzip, zlib, XZ ve klasörler için TAR birleşimleri üretir.
 - İçeriği ZIP AES-256, ZipCrypto veya 7z AES-256 ile korur.
@@ -33,7 +33,7 @@ Kodlama ek yükünü araştırın, arşiv test örnekleri hazırlayın, Huffman 
 
 1. **Evihcra.exe** dosyasını açın.
 2. Düğmelerle dosya veya klasör ekleyin ya da pencereye sürükleyip bırakın.
-3. Sağ tarafta biçimi, hedef oranı ve parola korumasını seçin.
+3. Sağ tarafta biçimi, hedefi (`%` oranı veya bayt cinsinden boyut) ve parola korumasını seçin.
 4. Altta henüz var olmayan bir çıktı dosyası adı belirleyin.
 5. Boyut tahminini çalıştırarak özgün boyutu, çıktı boyutunu ve gerçek oranı görün.
 6. Oluşturma düğmesine basın; bitince çıktı klasörünü açıp arşivi normal bir araçla çıkarın.
@@ -151,17 +151,21 @@ Bu biraz tuhaf deney hoşunuza gittiyse Hakkında penceresindeki destek düğmes
 
 ## 📝 Değişiklikler
 
-### 0.1.2
+### 0.1.4
 
-- BZip2 (~522300%), çok akışlı XZ (~11200%), çok üyeli GZIP (~31000%) ve Bloatli Brotli (~96156%) eklendi.
-- Açılışta sistem dili algılanır; bilinmeyenlerde İngilizceye düşülür, kaydedilen tercih önceliklidir.
-- Yeni `bz2` / `tar.bz2` / `br` / `tar.br` biçimleri; eski şablon aralığında çıktı 0.1.1 ile bayt bayt aynıdır.
+- **Yeni**: Karışık genişlikli normal DEFLATE blokları ile 15-bit fat block planlama ve kodlama (Issue #20); sıkıştırma oranı alt/üst sınırlarının matematiksel kanıtı ve doğrulama betiği (@0jiyejia0’ya teşekkürler); bit akışı ve kapsayıcı bütçesi hızlı başvuru tablosu ile sabit tutarlılık testi (@siquxhe’ye teşekkürler); Geleneksel Çince README (@0w0d’ye teşekkürler).
+- **İyileştirme**: Üç platformlu CI artık bağımsız çözücü birlikte çalışabilirliği, sekiz dilli yerelleştirmeyi, regresyonları ve Google Brotli çapraz doğrulamasını çalıştırıyor (@siquxhe’ye teşekkürler); ZIP / OPC girdi uyumluluğu regresyonları eklendi (@takomitkm’ye teşekkürler); web alt projesi `Evihcra-web` teşekkürü eklendi (@xinaovo).
+- **Düzeltme**: `README_ZH_TW.md` izleniyordu ancak dağıtım bildiriminde kayıtlı değildi; bu da `tools/distribution.py` aracının `.gitignore drift` bildirmesine yol açıyordu.
+
+Tam sürüm geçmişi için [CHANGELOG.md](CHANGELOG.md) dosyasına bakın.
 
 
 ## 🌈 Topluluk
 
 - [Linux.Do](https://linux.do) — bu proje LinuxDo topluluğuna değer verir!
 - Yerel macOS arayüzü için [@mitian233](https://github.com/mitian233)’e teşekkürler. [@xinaovo](https://github.com/xinaovo)’nun Linux GUI / AppImage prototipi [Issue #2](https://github.com/Henglie/Evihcra/issues/2) üzerinden ayrıca takip ediliyor.
+- Alt proje ve teşekkür: Rust bildirimsel yerel UI çatısı [Bern](https://github.com/AimesSoft/Bern) ile geliştirilip FFI üzerinden C/C++17 çekirdeğini yeniden kullanan ve macOS, Windows, Linux, Android ile iOS’u destekleyen üçüncü taraf yerel arayüz portu [evihcra-bern](https://github.com/MCDFsteve/evihcra-bern) için [@MCDFsteve](https://github.com/MCDFsteve)’e teşekkürler ([Issue #15](https://github.com/Henglie/Evihcra/issues/15)).
+- Alt proje ve teşekkür: çekirdeği WASM olarak derleyip tarayıcıda yerel olarak çalıştıran ve dosya yüklemeyen web sürümü [Evihcra-web](https://github.com/xinaovo/Evihcra-web) (çalıştırma başına 4 GiB çıktı sınırı) için [@xinaovo](https://github.com/xinaovo)’ya teşekkürler ([Issue #31](https://github.com/Henglie/Evihcra/issues/31)).
 
 ## ⭐ Yıldız geçmişi
 
@@ -169,7 +173,7 @@ Bu biraz tuhaf deney hoşunuza gittiyse Hakkında penceresindeki destek düğmes
 
 ## 📚 Belgeler ve lisans
 
-- [Çince tanıtım yazısı](介绍文章.md) · [Çince geliştirme rehberi](CONTRIBUTING.md)
+- [Çince tanıtım yazısı](介绍文章.md) · [Çince geliştirme rehberi](CONTRIBUTING.md) · [İngilizce sınır kanıtı](docs/BOUNDS_PROOF_EN.md)
 - Açık depo: https://github.com/Henglie/Evihcra
 - Yazar: 恒烈 / Henglie / EternalBlaze.
 - [Apache License 2.0](LICENSE) lisanslıdır; gömülü bileşenler [NOTICE](NOTICE) içinde listelenir.

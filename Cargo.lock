@@ -559,7 +559,7 @@ dependencies = [
 
 [[package]]
 name = "evihcra-core"
-version = "0.1.2"
+version = "0.1.4"
 dependencies = [
  "bern",
  "evihcra-ffi",
@@ -575,14 +575,14 @@ dependencies = [
 
 [[package]]
 name = "evihcra-protocol"
-version = "0.1.2"
+version = "0.1.4"
 dependencies = [
  "bern",
 ]
 
 [[package]]
 name = "evihcra-ui"
-version = "0.1.2"
+version = "0.1.4"
 dependencies = [
  "bern",
  "evihcra-protocol",

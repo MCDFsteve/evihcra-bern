@@ -6,8 +6,9 @@ mod staging;
 use crate::format::{
     allows_zip_crypto, arch_label, current_ui_language, derive_bloatli_decode_output,
     effective_codec, encryption_core_name, format_compact_number, format_core_name,
-    format_delta_pp, format_extension, format_multiplier_hint, format_percentage, is_bloatli,
-    mtime_core_name, parse_target_percent, readable_size, replace_output_extension, shows_codec,
+    format_delta_pp, format_extension, format_multiplier_hint, format_percentage,
+    format_signed_bytes, is_bloatli, is_size_unit, mtime_core_name, parse_target_percent,
+    parse_target_size_input, readable_size, replace_output_extension, shows_codec,
     supports_encryption, supports_mtime, unique_non_existing_path,
 };
 use crate::staging::{
@@ -21,7 +22,7 @@ use bern::wake::Waker;
 use evihcra_ffi::{CancelToken, CoreError, DecodeOptions, DecodeResult, Options, Plan};
 use evihcra_protocol::evihcra::{
     self, Appearance, ArchiveCodec, ArchiveFormat, EncryptionMode, InputEntry, LevelOption,
-    MtimeMode, State,
+    MtimeMode, State, TargetUnit,
 };
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -64,6 +65,7 @@ struct ArchiveOutcome {
     generation: u64,
     write: bool,
     maximize: bool,
+    targeted_size: bool,
     output_display: String,
     result: Result<Plan, CoreError>,
 }
@@ -114,6 +116,10 @@ pub struct EvihcraEngine {
     /// Bloatli dual-state maximize memory (mirrors upstream `showingBloatli` / `inactiveMaximum`).
     showing_bloatli: bool,
     inactive_maximize: bool,
+
+    /// Independently preserved input text across `%` ratio and byte-size modes.
+    saved_ratio_text: String,
+    saved_size_text: String,
 
     /// Active cancellation handles & monotonic task generations.
     archive_cancel: Option<CancelToken>,
@@ -176,6 +182,8 @@ impl EvihcraEngine {
                 encryption: EncryptionMode::None,
                 target_percent: 300.0,
                 target_text: "300".to_string(),
+                target_unit: TargetUnit::Percent,
+                using_target_size: false,
                 maximize: false,
                 bloatli_quality: 11,
                 bloatli_levels,
@@ -191,12 +199,14 @@ impl EvihcraEngine {
                 can_set_mtime: true,
                 can_edit_custom_mtime: false,
                 can_edit_target: true,
-                multiplier_hint: format_multiplier_hint("300", false, &lang),
+                multiplier_hint: format_multiplier_hint("300", false, false, &lang),
                 has_result: false,
                 result_is_written: false,
                 result_source_size: "0 B".to_string(),
                 result_archive_size: "—".to_string(),
                 result_ratio: "—".to_string(),
+                has_size_difference: false,
+                result_size_difference: String::new(),
                 last_output_path: String::new(),
                 can_reveal_output: false,
                 can_share_output: false,
@@ -225,6 +235,8 @@ impl EvihcraEngine {
             next_entry_id: 1,
             showing_bloatli: false,
             inactive_maximize: true,
+            saved_ratio_text: "300".to_string(),
+            saved_size_text: "10".to_string(),
             archive_cancel: None,
             archive_generation: 0,
             decode_cancel: None,
@@ -258,8 +270,13 @@ impl EvihcraEngine {
         self.state.can_edit_custom_mtime =
             self.state.can_set_mtime && self.state.mtime_mode == MtimeMode::Custom;
         self.state.can_edit_target = !self.state.maximize;
-        self.state.multiplier_hint =
-            format_multiplier_hint(&self.state.target_text, self.state.maximize, &lang);
+        self.state.using_target_size = is_size_unit(&self.state.target_unit);
+        self.state.multiplier_hint = format_multiplier_hint(
+            &self.state.target_text,
+            self.state.using_target_size,
+            self.state.maximize,
+            &lang,
+        );
         self.state.entry_count = self.state.entries.len() as i64;
         self.state.has_entries = !self.state.entries.is_empty();
         let has_last = !self.state.last_output_path.is_empty() && !self.state.busy;
@@ -288,6 +305,8 @@ impl EvihcraEngine {
         self.refresh_idle_source_size();
         self.state.result_archive_size = "—".to_string();
         self.state.result_ratio = "—".to_string();
+        self.state.has_size_difference = false;
+        self.state.result_size_difference.clear();
         if !self.state.busy {
             self.state.status_text = evihcra_ffi::text("ready_short", &lang);
             self.state.status_is_error = false;
@@ -393,14 +412,26 @@ impl EvihcraEngine {
             return Ok(());
         }
 
-        // Validate target percentage when maximize is unchecked.
-        let target = if self.state.maximize {
-            self.state.target_percent.max(1.0)
+        // Validate target percentage or target byte size when maximize is unchecked.
+        let (target, target_size) = if self.state.maximize {
+            (self.state.target_percent.max(1.0), None)
+        } else if is_size_unit(&self.state.target_unit) {
+            match parse_target_size_input(&self.state.target_text, &self.state.target_unit) {
+                Ok(bytes) => (300.0, Some(bytes)),
+                Err(err) => {
+                    self.set_error_status(format_core_error(&err, &lang));
+                    if write {
+                        self.state.password_clear_key =
+                            self.state.password_clear_key.saturating_add(1);
+                    }
+                    return Ok(());
+                }
+            }
         } else {
             match parse_target_percent(&self.state.target_text) {
                 Some(valid) => {
                     self.state.target_percent = valid;
-                    valid
+                    (valid, None)
                 }
                 None => {
                     let msg = evihcra_ffi::text("number", &lang);
@@ -494,6 +525,8 @@ impl EvihcraEngine {
             bloatli_quality,
             mtime_mode: mtime_mode_str,
             custom_mtime: custom_mtime_str,
+            target_size,
+            size_tolerance: -1,
         };
 
         let cancel = CancelToken::new();
@@ -511,6 +544,7 @@ impl EvihcraEngine {
         let waker = self.capture_waker();
         let mailbox = Arc::clone(&self.mailbox);
         let maximize = self.state.maximize;
+        let targeted_size = target_size.is_some();
         let output_display = local_output.to_string_lossy().into_owned();
 
         let spawn_result = std::thread::Builder::new()
@@ -578,6 +612,7 @@ impl EvihcraEngine {
                         generation,
                         write,
                         maximize,
+                        targeted_size,
                         output_display: final_output_display,
                         result,
                     });
@@ -713,6 +748,13 @@ impl EvihcraEngine {
                 } else {
                     evihcra_ffi::text("not_applicable", &lang)
                 };
+                if outcome.targeted_size {
+                    self.state.has_size_difference = true;
+                    self.state.result_size_difference = format_signed_bytes(plan.size_error);
+                } else {
+                    self.state.has_size_difference = false;
+                    self.state.result_size_difference.clear();
+                }
                 self.state.progress = 1.0;
                 self.state.status_is_error = false;
 
@@ -722,7 +764,14 @@ impl EvihcraEngine {
                     self.state.status_text = format!("{done_label}: {}", outcome.output_display);
                 } else {
                     let planned_label = evihcra_ffi::text("planned", &lang);
-                    if plan.source_size > 0 && !outcome.maximize {
+                    if outcome.targeted_size {
+                        let diff_label = evihcra_ffi::text("difference", &lang);
+                        self.state.status_text = format!(
+                            "{planned_label}: {} B  ·  {diff_label}: {}",
+                            plan.archive_size,
+                            format_signed_bytes(plan.size_error)
+                        );
+                    } else if plan.source_size > 0 && !outcome.maximize {
                         let diff_label = evihcra_ffi::text("difference", &lang);
                         self.state.status_text = format!(
                             "{planned_label}: {} B  ·  {diff_label}: {}",
@@ -741,6 +790,8 @@ impl EvihcraEngine {
                 self.refresh_idle_source_size();
                 self.state.result_archive_size = "—".to_string();
                 self.state.result_ratio = "—".to_string();
+                self.state.has_size_difference = false;
+                self.state.result_size_difference.clear();
                 self.state.progress = 0.0;
                 self.state.status_is_error = !err.is_cancelled();
                 self.state.status_text = format_core_error(&err, &lang);
@@ -974,8 +1025,13 @@ impl evihcra::Commands for EvihcraEngine {
             return Ok(());
         }
         if percent.is_finite() && percent > 0.0 {
+            if is_size_unit(&self.state.target_unit) {
+                self.saved_size_text = self.state.target_text.clone();
+                self.state.target_unit = TargetUnit::Percent;
+            }
             self.state.target_percent = percent;
             self.state.target_text = format_compact_number(percent);
+            self.saved_ratio_text = self.state.target_text.clone();
             self.invalidate_result();
         }
         Ok(())
@@ -985,10 +1041,38 @@ impl evihcra::Commands for EvihcraEngine {
         if self.state.busy || self.state.target_text == text {
             return Ok(());
         }
-        if let Some(parsed) = parse_target_percent(&text) {
-            self.state.target_percent = parsed;
+        if is_size_unit(&self.state.target_unit) {
+            self.saved_size_text = text.clone();
+        } else {
+            self.saved_ratio_text = text.clone();
+            if let Some(parsed) = parse_target_percent(&text) {
+                self.state.target_percent = parsed;
+            }
         }
         self.state.target_text = text;
+        self.invalidate_result();
+        Ok(())
+    }
+
+    fn set_target_unit(&mut self, unit: TargetUnit) -> Result<(), CommandError> {
+        if self.state.busy || self.state.target_unit == unit {
+            return Ok(());
+        }
+        let prev_size = is_size_unit(&self.state.target_unit);
+        let next_size = is_size_unit(&unit);
+        if next_size != prev_size {
+            if next_size {
+                self.saved_ratio_text = self.state.target_text.clone();
+                self.state.target_text = self.saved_size_text.clone();
+            } else {
+                self.saved_size_text = self.state.target_text.clone();
+                self.state.target_text = self.saved_ratio_text.clone();
+                if let Some(parsed) = parse_target_percent(&self.state.target_text) {
+                    self.state.target_percent = parsed;
+                }
+            }
+        }
+        self.state.target_unit = unit;
         self.invalidate_result();
         Ok(())
     }
@@ -1713,5 +1797,66 @@ mod tests {
         // A wake with no opened files and no completed task reports `quiet() == true`.
         engine.wake();
         assert!(engine.quiet());
+    }
+
+    #[test]
+    fn target_unit_switching_preserves_inputs_and_plans_byte_size() {
+        let dir = TempTestDir::new("target-size");
+        let sample = dir.path().join("payload.txt");
+        fs::write(&sample, b"Evihcra Bern byte-size target test\n".repeat(128)).unwrap();
+
+        let mut engine = EvihcraEngine::with_store(Store::directory(dir.path().join("store")));
+        assert_eq!(engine.state().target_unit, TargetUnit::Percent);
+        assert!(!engine.state().using_target_size);
+        assert_eq!(engine.state().target_text, "300");
+
+        // Edit ratio, switch to MiB (defaults to "10"), edit to "64" in KiB, switch back to "%".
+        engine.set_target_text("450".into()).unwrap();
+        engine.set_target_unit(TargetUnit::MiB).unwrap();
+        assert!(engine.state().using_target_size);
+        assert_eq!(engine.state().target_text, "10");
+        engine.set_target_unit(TargetUnit::KiB).unwrap();
+        assert_eq!(engine.state().target_text, "10");
+        engine.set_target_text("64".into()).unwrap();
+        engine.set_target_unit(TargetUnit::Percent).unwrap();
+        assert!(!engine.state().using_target_size);
+        assert_eq!(engine.state().target_text, "450");
+        engine.set_target_unit(TargetUnit::KiB).unwrap();
+        assert_eq!(engine.state().target_text, "64");
+
+        // Run async estimate & create through the Bern Host in byte-size mode.
+        let host = Host::start(evihcra::Adapter(engine));
+        call(
+            &host,
+            "evihcra.add_files",
+            vec![vec![MediaSource::file(&sample)].to_value()],
+        )
+        .unwrap();
+        call(&host, "evihcra.estimate", vec![Value::Text(String::new())]).unwrap();
+        wait_until(Duration::from_secs(10), || {
+            !snapshot_field::<bool>(&host, "busy") && snapshot_field::<bool>(&host, "has_result")
+        });
+        assert!(!snapshot_field::<bool>(&host, "status_is_error"));
+        assert!(snapshot_field::<bool>(&host, "has_size_difference"));
+        let diff_text: String = snapshot_field(&host, "result_size_difference");
+        assert!(diff_text.ends_with(" B"), "unexpected diff text: {diff_text}");
+
+        call(
+            &host,
+            "evihcra.create_archive",
+            vec![Value::Text(String::new())],
+        )
+        .unwrap();
+        wait_until(Duration::from_secs(10), || {
+            !snapshot_field::<bool>(&host, "busy")
+                && snapshot_field::<bool>(&host, "result_is_written")
+        });
+        assert!(snapshot_field::<bool>(&host, "has_size_difference"));
+        let written: String = snapshot_field(&host, "last_output_path");
+        let len = fs::metadata(&written).unwrap().len();
+        assert!(
+            (len as i64 - 65_536).abs() < 4096,
+            "expected archive near 64 KiB, got {len}"
+        );
     }
 }

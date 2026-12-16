@@ -320,6 +320,35 @@ def main():
                 cases.append({"case": f"wide/{fmt}/{codec}/{' '.join(options)}/{len(payload)}",
                               "archive_bytes": len(blob), "ratio": result["ratio_percent"]})
 
+        # Mixed-width DEFLATE/GZIP fat blocks (width 9..14 normal blocks + 15-bit fat blocks).
+        for label, payload, fmt, cap_blocks, target_size, expect_members in [
+            ("mixed-fat-zlib-10", bytes(range(10)), "zlib", 10, 1764, 0),
+            ("mixed-fat-zlib-17", bytes(range(17)), "zlib", 10, 1784, 0),
+            ("mixed-fat-gzip-single", bytes(range(10)), "gzip", 10, 1776, 0),
+            ("mixed-fat-gzip-multi", bytes(range(15)), "gzip", 15, 4368, -1),
+        ]:
+            source.write_bytes(payload)
+            dest = root / f"{label}.{fmt}"
+            result = cli("create", [source], dest, "--format", fmt, "--codec", "deflate",
+                         "--target-size", str(target_size), "--size-tolerance", "0",
+                         "--max-blocks", str(cap_blocks))
+            blob = dest.read_bytes()
+            stream = result["streams"][0]
+            assert len(blob) == result["archive_bytes"] == target_size, (label, len(blob), result)
+            assert stream["literal_bits"] < 15 and stream["fat_blocks"] > 0, (label, stream)
+            if fmt == "zlib":
+                assert zlib.decompress(blob) == payload
+                assert inspect_deflate(blob[2:-4], payload) == stream["blocks"]
+            else:
+                if expect_members == 0:
+                    assert stream["gzip_members"] == 0
+                else:
+                    assert stream["gzip_members"] > 0 and stream["fat_blocks"] > stream["gzip_members"]
+                assert inspect_gzip_members(blob, payload, stream["gzip_members"]) == stream["blocks"]
+                out = unpack7(dest)
+                assert [p.read_bytes() for p in out.iterdir()] == [payload]
+            cases.append({"case": label, "archive_bytes": len(blob), "ratio": result["ratio_percent"]})
+
         # BZip2 codec (ZIP Method 12, 7z 04 02 02, bz2, tar.bz2) with domino-chain tables.
         bz_source = root / "bz-sample.bin"
         for payload in (b"", b"\xff", bytes(range(256))):
@@ -429,6 +458,26 @@ def main():
         strict = cli("create", [source], root / "strict.zip", "--target", str(exact_ratio), "--tolerance", "0")
         assert strict["error_percentage_points"] == 0
         cases.append({"case": "strict-tolerance/success"})
+
+        inputs = [root / "large.bin", root / "other.bin"]
+        inputs[0].write_bytes(bytes(range(256)) * 16)
+        inputs[1].write_bytes(b"other data" * 173)
+        sized_7z = root / "target-size.7z"
+        size_options = ("--codec", "lzma2", "--target-size=12KiB", "--size-tolerance", "1B")
+        sized_plan = cli("plan", inputs, sized_7z, *size_options)
+        assert sized_plan["written"] is False and not sized_7z.exists()
+        sized_result = cli("create", inputs, sized_7z, *size_options)
+        assert sized_result == {**sized_plan, "written": True}
+        assert sized_result["target_percent"] is None and sized_result["error_percentage_points"] is None
+        assert sized_result["archive_bytes"] == sized_7z.stat().st_size
+        assert sized_result["target_bytes"] == 12288
+        assert sized_result["error_bytes"] == sized_7z.stat().st_size - 12288
+        assert abs(sized_result["error_bytes"]) <= 1
+        extracted = unpack7(sized_7z)
+        assert sorted(p.name for p in extracted.iterdir()) == sorted(p.name for p in inputs)
+        assert all((extracted / p.name).read_bytes() == p.read_bytes() for p in inputs)
+        cases.append({"case": "byte-target/7z/lzma2/multi-file"})
+
         target = root / "must-not-exist.zip"
         cli("create", [source], target, "--target", "1000000", "--tolerance", "0", error="tolerance")
         assert not target.exists()

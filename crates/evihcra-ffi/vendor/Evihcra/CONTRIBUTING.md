@@ -75,10 +75,13 @@ py -3.11 tests/interop.py --exe build/windows-x64-release/Evihcra.exe --sevenzip
 py -3.11 tests/gui_smoke.py --exe build/windows-x64-release/Evihcra.exe --evidence evidence/ui-compact
 py -3.11 tests/streaming_limits.py --exe build/windows-x64-release/Evihcra.exe --sevenzip "C:/Program Files/7-Zip/7z.exe" --large --report evidence/streaming/large-x64.json
 py -3.11 tests/regression_011.py --exe build/windows-x64-release/Evihcra.exe --report evidence/0.1.1-boundary.json --office
+py -3.11 tests/regressions.py --exe build/windows-x64-release/Evihcra.exe --report evidence/regressions.json
 py -3.11 tests/localization.py --exe build/windows-x64-release/Evihcra.exe --report evidence/0.1.1-localization.json
 ```
 
 GUI 自动化另需 pywin32、Pillow 与独立 7-Zip（验证 GUI 生成的 AES ZIP）。它只操作本次创建的进程，并恢复运行前的语言、主题和强调色设置。覆盖列表、条件控件、预估后加密生成、设置菜单结构、焦点循环、取消恢复和短窗口布局。菜单的实际鼠标点击、辅助技术、多显示器 DPI 与人工观感仍须人工验收。
+
+`regressions.py` 同时接入 CTest，检查 CLI 的选项值、`--` 后的文件名、GZIP 后缀识别，以及 Office 文档中的异常 DEFLATE 码表、目录 CRC 和截断流；正常和异常样本由 Python ZIP / zlib 独立校验。Windows GUI 冒烟另外覆盖全部界面格式的后缀互切、重复选择、大小写和 TAR 复合后缀。
 
 流式测试在 Windows 使用 psutil 采样进程内存，在 Linux 也可直接读取 `/proc`。默认覆盖 300 MiB 实际输入、超过 1 GiB 产物、16 GiB 稀疏文件规划和真实取消；`--large` 追加 4 GiB 以上输入的 ZIP64 独立解压及 65,536 成员，需至少 8 GiB 可用测试空间。Linux 额外通过进程文件大小限制制造真实系统写入失败，确认未提交产物且临时文件清理。测试数据都在本次新建临时目录中，完成后移除。
 
@@ -88,7 +91,7 @@ GUI 自动化另需 pywin32、Pillow 与独立 7-Zip（验证 GUI 生成的 AES 
 py -3.11 tools/capture_screenshots.py --exe build/windows-x64-release/Evihcra.exe --images docs/images --evidence evidence/about-readme
 ```
 
-软件内关于页为单页面，只放名称、版本、作者、架构、仓库和构建日期，保留复制信息及内置投喂；没有版权信息、许可证和第三方页签或正文。产品介绍维护中文 `README.md`、日/韩/英/法/俄/阿/土七份 `README_*.md` 和 `介绍文章.md`；八语言 README 首屏互链。作者可直接编辑这些文本。公开仓库为 `Henglie/Evihcra`，当前完整发行附件见 [v0.1.2](https://github.com/Henglie/Evihcra/releases/tag/v0.1.2)。
+软件内关于页为单页面，只放名称、版本、作者、架构、仓库和构建日期，保留复制信息及内置投喂；没有版权信息、许可证和第三方页签或正文。产品介绍维护中文 `README.md`、日/韩/英/法/俄/阿/土七份 `README_*.md` 和 `介绍文章.md`；八语言 README 首屏互链。作者可直接编辑这些文本。公开仓库为 `Henglie/Evihcra`，当前完整发行附件见 [v0.1.4](https://github.com/Henglie/Evihcra/releases/tag/v0.1.4)。
 
 测试脚本不是产品运行依赖；独立解压器不随应用分发。
 
